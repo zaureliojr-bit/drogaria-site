@@ -2479,6 +2479,7 @@
             <option value="sem">Sem imagem</option>
           </select>
           <button type="button" class="principal" id="carregarRede">Carregar catálogos</button>
+          <button type="button" id="exportarSemImagemRede" disabled>Exportar sem imagem para Central</button>
         </div>
         <p id="statusRede" role="status"></p>
         <div id="listaRede" class="rede-lista"></div>
@@ -2816,6 +2817,7 @@ const produtosRede = new Map();
 let selecionadoRede = "";
 
 let paginaCatalogoRede = 0;
+let catalogosRedeCompletos = false;
 
 function fotoCatalogoRede(produto) {
   const url = String(produto.imagem || "").trim();
@@ -2873,6 +2875,8 @@ function listarRede() {
 el("carregarRede").addEventListener("click", async () => {
   const botao = el("carregarRede");
   botao.disabled = true;
+  catalogosRedeCompletos = false;
+  el("exportarSemImagemRede").disabled = true;
   el("editarRede").hidden = true;
   el("statusRede").textContent = "Carregando catálogos…";
   try {
@@ -2906,6 +2910,8 @@ el("carregarRede").addEventListener("click", async () => {
         if (!registros.some(r => r.loja.slug === loja.slug)) registros.push({ loja, produto });
       }
     }
+    catalogosRedeCompletos = resultados.length > 0 && falhas.length === 0;
+    el("exportarSemImagemRede").disabled = !catalogosRedeCompletos;
     el("statusRede").textContent = produtosRede.size + " produtos publicados com EAN."
       + (falhas.length ? " Catálogos indisponíveis: " + falhas.join(", ") + "." : "");
     listarRede();
@@ -2914,6 +2920,21 @@ el("carregarRede").addEventListener("click", async () => {
   } finally {
     botao.disabled = false;
   }
+});
+
+el("exportarSemImagemRede").addEventListener("click", () => {
+  if (!catalogosRedeCompletos) return;
+  const products = [];
+  for (const [ean, registros] of produtosRede) {
+    if (!/^(?:\d{8}|\d{12}|\d{13}|\d{14})$/.test(ean) || registros.some(r => fotoCatalogoRede(r.produto))) continue;
+    const description = registros.map(r => String(r.produto.nome || r.produto.descricao || "").trim()).find(Boolean);
+    if (description) products.push({ean, description: description.slice(0,250)});
+  }
+  const blob = new Blob([JSON.stringify({products})], {type:"application/json"});
+  const url = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = url; a.download = "drogalink-produtos-sem-imagem.json"; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  el("statusRede").textContent = products.length + " produtos sem imagem exportados para a Central.";
 });
 
 function atualizarFiltroRede() {
