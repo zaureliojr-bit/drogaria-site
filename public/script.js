@@ -1615,6 +1615,36 @@ function gravarCache(lista) {
   }
 }
 
+/* A central só complementa fotos ausentes; nunca altera estoque, preço
+   ou o catálogo salvo. O índice contém apenas EANs aprovados. */
+const CENTRAL_IMAGENS_URL = "https://drogalink-imagens-proxy.zaureliojr.workers.dev";
+function temFotoPropriaCentral(p) {
+  const foto = String(p.imagem || "").trim();
+  return /^https:\/\/[^\s]+$/i.test(foto) && !/\/sem-imagem(?:-neutra)?\./i.test(foto);
+}
+function combinarImagensCentral(lista, eans) {
+  const aprovados = new Set(eans.filter(ean => typeof ean === "string" && /^(?:\d{8}|\d{12}|\d{13}|\d{14})$/.test(ean)));
+  return lista.map(p => {
+    const ean = String(p.ean || "");
+    return !temFotoPropriaCentral(p) && aprovados.has(ean)
+      ? { ...p, imagem: CENTRAL_IMAGENS_URL + "/image/" + ean }
+      : p;
+  });
+}
+async function aplicarImagensCentral(lista) {
+  try {
+    if (!lista.some(p => !temFotoPropriaCentral(p))) return lista;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 1800);
+    try {
+      const response = await fetch(CENTRAL_IMAGENS_URL + "/library/index", { signal: controller.signal, credentials: "omit" });
+      if (!response.ok) return lista;
+      const data = await response.json();
+      return Array.isArray(data.eans) ? combinarImagensCentral(lista, data.eans) : lista;
+    } finally { clearTimeout(timer); }
+  } catch { return lista; }
+}
+
 async function carregar() {
   const container = el("produtos");
   mostrarLoader(true);
@@ -1643,7 +1673,7 @@ async function carregar() {
       gravarCache(lista);
     }
 
-    produtos = lista;
+    produtos = await aplicarImagensCentral(lista);
     if (!produtos.length) throw new Error("Lista de produtos vazia");
 
     /* A camada de promoção entra DEPOIS do cache, e não dentro dele.
