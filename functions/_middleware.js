@@ -40,7 +40,7 @@
    ===================================================================== */
 
 import { montarVitrine } from "./_vitrine.js";
-import { montarPaginaProduto, dadosDaLoja } from "./_paginaProduto.js";
+import { montarPaginaProduto, dadosDaLoja, porteiro } from "./_paginaProduto.js";
 
 /* O domínio da plataforma. Configurável porque o endereço de teste, o de
    produção e o do dia em que a marca mudar não são o mesmo. */
@@ -115,6 +115,32 @@ export async function onRequest(contexto) {
         && (caminho === "/painel" || caminho === "/painel.html") && !url.searchParams.has("filial")) {
         url.searchParams.set("filial", loja);
         return Response.redirect(url.href, 302);
+    }
+
+    /* SEO por domínio: nunca anunciar o catálogo de outra farmácia.
+       O sitemap de produtos por loja será publicado separadamente após
+       geração fora do limite de CPU da Pages. */
+    if (caminho === "/robots.txt") {
+        return new Response(
+            "User-agent: *\nAllow: /\nDisallow: /painel\nDisallow: /painel.html\n" +
+            "Sitemap: " + url.origin + "/sitemap.xml\n",
+            { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=300" } }
+        );
+    }
+    if (caminho === "/sitemap.xml" || caminho === "/sitemap-paginas.xml" || caminho === "/sitemap-produtos.xml") {
+        const cadastro = await fetch(`${porteiro(env)}/loja?slug=${encodeURIComponent(loja)}`,
+            { cf: { cacheTtl: 300, cacheEverything: true } }).catch(() => null);
+        if (!cadastro || !cadastro.ok) return new Response("Sitemap indisponível", {
+            status: cadastro?.status === 404 ? 404 : 503
+        });
+        if (caminho === "/sitemap-produtos.xml") return new Response("Sitemap de produtos ainda não publicado", { status: 404 });
+        const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+            '<url><loc>' + url.origin + '/</loc></url></urlset>';
+        return new Response(xml, { headers: {
+            "Content-Type": "application/xml; charset=utf-8",
+            "Cache-Control": "public, max-age=300"
+        } });
     }
 
     /* A raiz do domínio dela é a vitrine dela. */
