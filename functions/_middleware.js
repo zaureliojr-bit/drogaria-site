@@ -133,7 +133,22 @@ export async function onRequest(contexto) {
         if (!cadastro || !cadastro.ok) return new Response("Sitemap indisponível", {
             status: cadastro?.status === 404 ? 404 : 503
         });
-        if (caminho === "/sitemap-produtos.xml") return new Response("Sitemap de produtos ainda não publicado", { status: 404 });
+        const arquivo = await env.ASSETS.fetch(new Request(url.origin + "/seo/" + loja + ".xml"));
+        const publicado = arquivo.ok && /xml/i.test(arquivo.headers.get("Content-Type") || "");
+        if (caminho === "/sitemap-produtos.xml") {
+            if (!publicado) return new Response("Sitemap de produtos ainda não publicado", { status: 404 });
+            return new Response(arquivo.body, { headers: {
+                "Content-Type": "application/xml; charset=utf-8",
+                "Cache-Control": "public, max-age=300"
+            } });
+        }
+        if (caminho === "/sitemap.xml" && publicado) {
+            return new Response('<?xml version="1.0" encoding="UTF-8"?>' +
+                '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+                '<sitemap><loc>' + url.origin + '/sitemap-paginas.xml</loc></sitemap>' +
+                '<sitemap><loc>' + url.origin + '/sitemap-produtos.xml</loc></sitemap></sitemapindex>',
+                { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=300" } });
+        }
         const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
             '<url><loc>' + url.origin + '/</loc></url></urlset>';
