@@ -50,3 +50,26 @@ jobs:
           git add public/sitemap-produtos.xml
           git commit -m "Atualiza o sitemap das páginas de produto"
           git push
+
+      - name: Gerar sitemaps individuais
+        id: lojas
+        continue-on-error: true
+        env:
+          SEO_LOJAS: ${{ vars.SEO_LOJAS }}
+        run: node scripts/gerar-sitemaps-lojas.mjs
+
+      - name: Publicar sitemaps individuais disponíveis
+        run: |
+          if [ -d public/seo ]; then
+            git add public/seo
+            if ! git diff --cached --quiet; then
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git commit -m "Atualiza sitemaps individuais das farmácias"
+              git push
+            fi
+          fi
+
+      - name: Sinalizar falhas de geração
+        if: steps.lojas.outcome == 'failure'
+        run: exit 1
