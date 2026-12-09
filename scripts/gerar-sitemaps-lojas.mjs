@@ -1,6 +1,13 @@
 import { mkdir, writeFile, readFile } from "node:fs/promises";
 const proxy = (process.env.PEDIDOS_PROXY_URL || "https://farmatech-pedidos-proxy.zaureliojr.workers.dev").replace(/\/$/, "");
 const lojas = JSON.parse(process.env.SEO_LOJAS || '{"mais-barato":"mais-barato.drogalink.com.br","prudente-01":"mb-prudente.drogalink.com.br"}');
+/* Site único da rede (functions/_rede.js): um sitemap só, com o catálogo
+   da unidade principal no endereço oficial da rede, gravado em
+   seo/rede.xml. SEO_REDE_HOST = o PRIMEIRO host de REDE_HOSTS. Vazio,
+   nada muda. A entrada "rede" é tratada como a loja principal. */
+const REDE_PRINCIPAL = process.env.SEO_REDE_PRINCIPAL || "mais-barato";
+const hostRede = String(process.env.SEO_REDE_HOST || "").trim().toLowerCase();
+if (hostRede) lojas["rede"] = hostRede;
 const slugificar = texto => String(texto || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,120);
 const pasta = new URL("../public/seo/", import.meta.url);
 await mkdir(pasta,{recursive:true});
@@ -8,7 +15,8 @@ let falhas = 0;
 for (const [slug,host] of Object.entries(lojas)) {
   try {
     if (!/^[a-z0-9-]+$/.test(slug) || !/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(host)) throw Error("Cadastro inválido");
-    const cadastro = await fetch(proxy + "/loja?slug=" + encodeURIComponent(slug));
+    const slugCadastro = slug === "rede" ? REDE_PRINCIPAL : slug;
+    const cadastro = await fetch(proxy + "/loja?slug=" + encodeURIComponent(slugCadastro));
     if (!cadastro.ok) throw Error("Cadastro HTTP " + cadastro.status);
     const dados = await cadastro.json();
     if (!dados.loja || !/^https:\/\/raw\.githubusercontent\.com\//.test(dados.catalogo || "")) throw Error("Catálogo próprio ausente");

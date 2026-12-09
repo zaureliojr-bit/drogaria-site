@@ -43,7 +43,10 @@
 
     function slug() {
         try {
-            return (typeof LojaAtual !== "undefined" && LojaAtual.slug()) || "casa";
+            if (typeof LojaAtual === "undefined") return "casa";
+            /* No site único, o endereço é da rede: é ele que ESCOLHE a
+               unidade, e não pode sumir quando ela troca. */
+            return (LojaAtual.escopo ? LojaAtual.escopo() : LojaAtual.slug()) || "casa";
         } catch (e) { return "casa"; }
     }
 
@@ -322,6 +325,13 @@
                 return;
             }
 
+            /* Site único: o CEP escolhe a unidade mais próxima que
+               entrega ali, e a faixa passa a responder por ELA. */
+            if (window.Rede && window.Rede.ativa()) {
+                aviso.textContent = "Procurando a unidade mais perto de você...";
+                try { await window.Rede.escolherPorCoordenada(achado); } catch (e) {}
+            }
+
             gravar(achado);
             pintar();
             fechar();
@@ -339,6 +349,12 @@
     if (faixa) {
         faixa.dataset.original = faixa.innerHTML;
         pintar();
+        /* Quando o cadastro da unidade chega (ou troca, no site único),
+           a coordenada e o raio mudam: a resposta da faixa também. */
+        /* Só com CEP salvo: sem ele a faixa mostra o recado da loja,
+           que o próprio loja.js acabou de escrever — repintar aqui
+           devolveria o texto antigo por cima. */
+        document.addEventListener("lojaPronta", function () { if (ler()) pintar(); });
     }
 
     /* ---------- o carrinho abre preenchido ----------

@@ -56,6 +56,8 @@ jobs:
         continue-on-error: true
         env:
           SEO_LOJAS: ${{ vars.SEO_LOJAS }}
+          # Site único da rede: o endereço oficial (o 1º de REDE_HOSTS).
+          SEO_REDE_HOST: ${{ vars.SEO_REDE_HOST }}
         run: node scripts/gerar-sitemaps-lojas.mjs
 
       - name: Publicar sitemaps individuais disponíveis

@@ -3968,3 +3968,21 @@ body.com-folha { overflow: hidden; }
   .opcoes-filtro { max-height:190px; }
   .lateral-resultados #limparFiltrosAvancados { grid-column:1/-1; }
 }
+
+/* Site único da rede (rede.js): qual unidade atende */
+.rede-selo {
+  margin: 6px auto 0; padding: 0 16px; font-size: .86rem; color: var(--texto-suave, #55557a);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px;
+}
+.rede-selo strong { color: var(--marca, #242490); }
+.rede-trocar {
+  background: none; border: 0; padding: 4px 2px; color: var(--marca, #242490);
+  font: inherit; text-decoration: underline; cursor: pointer;
+}
+.rede-opcao {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%;
+  text-align: left; padding: 12px 14px; margin: 0 0 8px; border-radius: 12px;
+  border: 1px solid #dcdcec; background: #fff; font: inherit; cursor: pointer;
+}
+.rede-opcao span { font-size: .85rem; color: #66668a; }
+.rede-opcao.rede-atual { border-color: var(--marca, #242490); background: var(--marca-xclara, #f5f5fd); }

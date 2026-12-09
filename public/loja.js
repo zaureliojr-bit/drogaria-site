@@ -501,6 +501,7 @@ async function carregarLoja() {
     if (guardado && !paginaMostraHorario()) return;
 
     consultandoCadastro = true;
+    const pedidaPara = LojaAtual.slug();
     try {
         const resposta = await fetch(LojaAtual.api(base, "/loja"), { cache: "no-store" });
         if (!resposta.ok) throw new Error("HTTP " + resposta.status);
@@ -524,8 +525,16 @@ async function carregarLoja() {
         console.info("Cadastro da loja não carregou; usando o que está na página.", erro.message);
     } finally {
         consultandoCadastro = false;
+        /* No site único a unidade pode trocar enquanto esta consulta
+           voava (o cliente acabou de dar o CEP). A resposta que chegou é
+           da unidade anterior; pede de novo a da atual. */
+        if (LojaAtual.slug() !== pedidaPara) carregarLoja();
     }
 }
+
+/* Site único: o CEP escolheu outra unidade. O cadastro dela — WhatsApp,
+   endereço, horário, farmacêutico, coordenada do frete — passa a valer. */
+document.addEventListener("unidadeTrocada", () => { carregarLoja(); });
 
 /* O que a LOJA_PADRAO pode emprestar a OUTRA farmácia, e o que não.
 
