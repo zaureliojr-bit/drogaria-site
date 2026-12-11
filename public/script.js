@@ -1454,6 +1454,96 @@ function pedeReceita(p) {
 }
 
 
+/* =========================
+🏬 ESTOQUE DA REDE (site único)
+========================= */
+/* No site único das três unidades, o catálogo é o da principal — e o
+   estoque também era. Um produto zerado na Oliveira aparecia esgotado
+   mesmo com caixas na Prudente ou na Jardim Silvina: no dia em que isto
+   entrou, eram 4.324 produtos.
+
+   O arquivo abaixo é gerado a cada duas horas pelo GitHub
+   (scripts/gerar-estoque-rede.mjs) com o estoque de cada unidade por
+   EAN. Aqui ele vira:
+
+     p.estoque            = o da principal (do catálogo) + o das outras
+     p.estoquePorUnidade  = { slug: quantidade }, para a mensagem do
+                            pedido dizer à equipe onde buscar o item
+
+   Aplicado DEPOIS do cache, a cada carregamento, como as promoções:
+   estoque muda o dia todo, e congelá-lo no cache do catálogo seria
+   mostrar o de ontem.
+
+   Só no site único (LojaAtual.rede()). Fora dele — o site de cada
+   farmácia, outra farmácia da plataforma — não muda nada. Arquivo fora
+   do ar, de outra rede ou com mais de um dia: ignorado, e vale o estoque
+   da principal, que é o comportamento de antes. */
+const ESTOQUE_REDE_URL =
+  "https://raw.githubusercontent.com/zaureliojr-bit/drogaria-site/main/dados/estoque-rede.json";
+const ESTOQUE_REDE_VALIDADE_MS = 26 * 60 * 60 * 1000;
+let ESTOQUE_REDE = null;
+
+function numeroDeEstoque(v) {
+  if (v === undefined || v === null || String(v).trim() === "") return null;
+  const n = Number(String(v).replace(",", "."));
+  return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : null;
+}
+
+async function aplicarEstoqueDaRede(lista) {
+  const rede = typeof LojaAtual !== "undefined" && LojaAtual.rede && LojaAtual.rede();
+  if (!rede) return;
+
+  let dados;
+  try {
+    const r = await fetch(ESTOQUE_REDE_URL, { cache: "no-cache" });
+    if (!r.ok) return;
+    dados = await r.json();
+  } catch (e) {
+    return;
+  }
+
+  if (!dados || !Array.isArray(dados.unidades) || !dados.estoque) return;
+  if (dados.unidades[0] !== rede[0]) return;
+  const quando = Date.parse(dados.atualizado || "");
+  if (!Number.isFinite(quando) || Date.now() - quando > ESTOQUE_REDE_VALIDADE_MS) return;
+
+  ESTOQUE_REDE = dados;
+
+  for (const p of lista) {
+    const q = dados.estoque[String(p.ean || "").replace(/\D/g, "")];
+    if (!Array.isArray(q) || p.encomenda) continue;
+
+    /* A principal vem do CATÁLOGO, que é mais novo que este arquivo
+       quando os dois divergem; o arquivo só soma o que é das outras. */
+    const daPrincipal = numeroDeEstoque(p.estoque);
+    const porUnidade = {};
+    dados.unidades.forEach((u, i) => {
+      porUnidade[u] = i === 0 ? (daPrincipal ?? (q[0] || 0)) : (q[i] || 0);
+    });
+    const total = Object.values(porUnidade).reduce((a, b) => a + b, 0);
+
+    p.estoquePorUnidade = porUnidade;
+    p.estoque = total;
+    p.temEstoque = temEstoqueDe(total);
+  }
+}
+
+/* Para a equipe da unidade que atende: o item que ELA não tem, e onde
+   tem. Vazio quando a própria unidade tem, ou fora do site único. */
+function ondeBuscarNaRede(item) {
+  if (!ESTOQUE_REDE || typeof LojaAtual === "undefined") return "";
+  const ean = String(item.ean || "").replace(/\D/g, "");
+  const p = produtos.find(x => String(x.ean || "").replace(/\D/g, "") === ean);
+  const por = p && p.estoquePorUnidade;
+  if (!por) return "";
+  const atende = LojaAtual.slug();
+  if ((por[atende] || 0) >= (item.qtd || 1)) return "";
+  const outras = ESTOQUE_REDE.unidades
+    .filter(u => u !== atende && (por[u] || 0) > 0)
+    .map(u => `${(ESTOQUE_REDE.nomes && ESTOQUE_REDE.nomes[u]) || u} (${por[u]})`);
+  return outras.length ? `Buscar na unidade: ${outras.join(", ")}` : "";
+}
+
 function mapearProduto(p) {
   const venda = Number(String(p.precoVenda || 0).replace(",", "."));
   const promo = Number(String(p.precoPromocao || 0).replace(",", "."));
@@ -1673,7 +1763,14 @@ async function carregar() {
       gravarCache(lista);
     }
 
-    produtos = await aplicarImagensCentral(lista);
+    /* Site único: soma o estoque das outras unidades (ver
+       aplicarEstoqueDaRede) ANTES de a lista virar `produtos`. A página
+       de produto começa a desenhar no instante em que `produtos` tem
+       itens; somar depois a deixaria mostrar "esgotado" por um momento.
+       E antes do reconciliarCarrinho, que limita quantidades. */
+    const comImagens = await aplicarImagensCentral(lista);
+    await aplicarEstoqueDaRede(comImagens);
+    produtos = comImagens;
     if (!produtos.length) throw new Error("Lista de produtos vazia");
 
     /* A camada de promoção entra DEPOIS do cache, e não dentro dele.
@@ -3047,7 +3144,7 @@ function botaoDePerguntarNoWhats() {
     ? `Olá! Procurei por "${procurado}" no site e não encontrei. Vocês têm?`
     : "Olá! Não encontrei o que eu procurava no site. Vocês podem me ajudar?";
 
-  const url = `https://wa.me/${WHATS_LOJA}?text=${encodeURIComponent(mensagem)}`;
+  const url = linkWhatsApp(mensagem);
 
   return `
     <a class="aviso-vazio-whats" href="${esc(url)}" target="_blank" rel="noopener">
@@ -3371,8 +3468,21 @@ function eanDoItem(item) {
    antigos de Android, que são justamente os que cortam mais cedo. */
 const LIMITE_URL_WHATSAPP = 2000;
 
+/* O link do WhatsApp já no endereço FINAL, e não no wa.me.
+
+   O wa.me redireciona para o api.whatsapp.com/send, e nesse redirecionamento
+   os emojis "de quatro bytes" (🛒 👤 📞 🚚 📍 💳 📋 🏪, tudo acima de
+   U+FFFF) viram "�". Visto num pedido de verdade: a mensagem chegava com
+   "� NOVO PEDIDO", "� Entrega", "� Pix" — e "—" e "•", que são de três
+   bytes, chegavam inteiros, que foi o que denunciou a causa. Indo direto
+   ao destino não há redirecionamento, e o texto chega como saiu daqui.
+   No celular, o api.whatsapp.com/send abre o app do mesmo jeito. */
+function linkWhatsApp(texto, numero = WHATS_LOJA) {
+  return `https://api.whatsapp.com/send?phone=${numero}&text=${encodeURIComponent(texto)}`;
+}
+
 function tamanhoDaURL(texto) {
-  return `https://wa.me/${WHATS_LOJA}?text=${encodeURIComponent(texto)}`.length;
+  return linkWhatsApp(texto).length;
 }
 
 /* Número do pedido: 9 dígitos, sem letra nenhuma.
@@ -3399,7 +3509,7 @@ function gerarNumeroDoPedido() {
 }
 
 function abrirWhatsApp(texto) {
-  const url = `https://wa.me/${WHATS_LOJA}?text=${encodeURIComponent(texto)}`;
+  const url = linkWhatsApp(texto);
   const janela = window.open(url, "_blank");
   return { url, abriu: !!janela };
 }
@@ -4343,6 +4453,11 @@ function finalizar() {
            + ` (${fmt(p.preco)} cada fora da oferta)\n`;
       }
 
+      /* Site único: o item que a unidade que atende não tem — a equipe
+         já sabe, pela mensagem, de qual unidade buscar. */
+      const buscar = ondeBuscarNaRede(p);
+      if (buscar) m += ` ${buscar}\n`;
+
       if (!comCodigos) return;
 
       // Código e código de barras numa linha só embaixo, e não no fim da
@@ -4391,7 +4506,7 @@ function finalizar() {
     return m;
   };
 
-  // A mensagem viaja inteira dentro da URL do wa.me, e o WhatsApp corta o
+  // A mensagem viaja inteira dentro da URL do WhatsApp, que corta o
   // texto passado desse tamanho — calado, no meio da lista. Um pedido
   // grande perderia itens sem ninguém perceber. Quando não couber com os
   // códigos, vai sem eles: a planilha recebe a lista completa de qualquer

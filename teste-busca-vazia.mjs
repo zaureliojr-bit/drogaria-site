@@ -114,7 +114,7 @@ console.log("\n1. a busca que não achou nada oferece o WhatsApp");
        pessoa do outro lado responderia sobre um estoque que não é o
        que ele vai receber. */
     conferir("no número da farmácia da página",
-        (href || "").includes("/5511951388388"), href);
+        (href || "").includes("phone=5511951388388&"), href);
 
     /* O termo digitado vai junto, como foi escrito: o erro de digitação
        é informação para quem vai responder. */

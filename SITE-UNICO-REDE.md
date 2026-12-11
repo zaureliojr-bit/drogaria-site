@@ -87,19 +87,30 @@ Nenhuma linha de código muda. Se o domínio próprio não terminar em
 `drogalink.com.br`, nada mais é preciso: o site reconhece a rede pela
 variável, não pelo nome.
 
-## O que ainda fica por unidade (pendências conhecidas)
+## Cupom, estoque e WhatsApp na rede
 
-- **Cupom:** é validado no banco da unidade que recebe o pedido. Um cupom
-  criado só no painel da principal é recusado num pedido da Prudente.
-  Para valer na rede toda, crie o mesmo cupom nas três unidades — ou, num
-  próximo passo, o worker passa a validar cupom no banco da principal.
-- **Estoque:** a vitrine mostra o estoque do catálogo da principal. Um
-  produto zerado na principal e disponível na Prudente aparece esgotado.
-  O caminho é o catálogo da rede somar o estoque das três filiais na
-  extração (`firebird-extrator`, ideia já descrita no `ROADMAP.md` do
-  padronizador).
-- **`drogalink-catalogo-proxy`:** o extrator já publica preço por filial
-  nesse worker, mas o código dele não está versionado no git.
+- **Cupom:** o `pedidos-proxy` procura o cupom primeiro no banco da
+  unidade que recebe o pedido e, se não achar, no banco da principal
+  (`REDES` no `worker.js`). Basta criar o cupom no painel da principal
+  para valer nas três; o uso fica contado lá. Cupom criado no painel de
+  uma filial continua valendo só nela.
+- **Estoque:** `scripts/gerar-estoque-rede.mjs` lê os catálogos das três
+  unidades e grava `dados/estoque-rede.json` (só os produtos que têm
+  estoque fora da principal). O workflow `estoque-rede.yml` roda a cada
+  2 horas, logo depois da sincronização do extrator, e o commit leva
+  `[CF-Pages-Skip]` (não gera deploy). No site único a vitrine soma o
+  estoque das três; arquivo com mais de 26 h é ignorado (volta ao
+  estoque da principal). A mensagem do pedido avisa a equipe:
+  `Buscar na unidade: Prudente (2)` quando a unidade que atende não tem o
+  item. O site de cada farmácia (subdomínio próprio) não muda.
+- **WhatsApp:** os links vão direto para `api.whatsapp.com/send` — o
+  desvio do `wa.me` estragava os emojis (apareciam como "�").
+
+## Pendências conhecidas
+
+- **`drogalink-catalogo-proxy`** e os workers de sincronização de
+  estoque (`ESTOQUE_SYNC_URL`) não estão versionados no git: o código só
+  existe no painel da Cloudflare.
 
 ## Testar localmente
 

@@ -1,0 +1,56 @@
+# Estoque das três unidades da rede, para o site único somar.
+#
+# O extrator de cada unidade atualiza o catálogo dela a cada duas horas.
+# Este workflow lê os três catálogos e grava dados/estoque-rede.json (ver
+# scripts/gerar-estoque-rede.mjs), que o site lê direto do GitHub.
+#
+# O comit leva [CF-Pages-Skip]: o arquivo é lido pelo raw.githubusercontent,
+# não pelo site publicado, então não há o que publicar na Cloudflare — e
+# doze publicações por dia gastariam a cota de builds da Pages à toa.
+
+name: Estoque da rede
+
+on:
+  schedule:
+    # A cada duas horas, no minuto 23: longe do minuto 0, onde a fila do
+    # GitHub é longa, e depois da sincronização de estoque das lojas.
+    - cron: "23 */2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: estoque-rede
+  cancel-in-progress: false
+
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Gerar o estoque da rede
+        run: node scripts/gerar-estoque-rede.mjs
+
+      - name: Comitar se mudou
+        run: |
+          if git diff --quiet -- dados/estoque-rede.json && git ls-files --error-unmatch dados/estoque-rede.json >/dev/null 2>&1; then
+            echo "nada mudou"
+            exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dados/estoque-rede.json
+          git commit -m "Atualiza o estoque da rede [CF-Pages-Skip]"
+          # o workflow do sitemap também comita na main: se ele passou
+          # na frente, rebaseia e tenta de novo
+          for i in 1 2 3; do
+            git push && exit 0
+            git pull --rebase --quiet
+          done
+          exit 1
