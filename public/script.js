@@ -3716,6 +3716,19 @@ async function reconferirCupom() {
   await aplicarCupom(cupomAplicado.codigo, { silencioso: true });
 }
 
+/* Site único: o CEP pode trocar a unidade que atende, e o cupom
+   conferido na anterior pode não valer na nova (cupom criado só numa
+   filial). Sem reconferir, a tela seguia "Cupom aplicado" e o servidor
+   tirava o desconto na hora do pedido, em silêncio. */
+document.addEventListener("unidadeTrocada", async () => {
+  if (!cupomAplicado) return;
+  const codigo = cupomAplicado.codigo;
+  await reconferirCupom();
+  if (!cupomAplicado) {
+    recadoDoCupom(`O cupom ${codigo} não vale na unidade que vai atender seu endereço.`, "erro");
+  }
+});
+
 async function aplicarCupom(codigoBruto, { silencioso = false } = {}) {
 
   const codigo = String(codigoBruto ?? el("cupom")?.value ?? "").trim().toUpperCase();
