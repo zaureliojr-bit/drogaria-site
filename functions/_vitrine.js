@@ -31,7 +31,7 @@ const DIAS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", 
    mesmas. Apontar para a plataforma empurraria para o nosso domínio tudo
    que a farmácia construir no Google — que é exatamente o contrário de
    dar um endereço a ela. */
-export async function montarVitrine({ request, env, slug: slugPedido, proprio = false }) {
+export async function montarVitrine({ request, env, slug: slugPedido, proprio = false, rede = null }) {
     const url = new URL(request.url);
     const origem = url.origin;
 
@@ -115,8 +115,8 @@ export async function montarVitrine({ request, env, slug: slugPedido, proprio = 
     /* O logotipo da filial, ou o da marca quando ela ainda não mandou o
        dela. Vale para a prévia do link e para o dado estruturado. */
     const logoDaLoja = (visual && visual.logo) || `${origem}/logo.png`;
-    const titulo = `${loja.nome} — ${loja.cidade}/${loja.uf}`;
-    const descricao =
+    let titulo = `${loja.nome} — ${loja.cidade}/${loja.uf}`;
+    let descricao =
         `${loja.nome} em ${loja.cidade}. ${endereco}. Medicamentos, perfumaria e higiene ` +
         `com entrega rápida. Veja preços e peça pelo site.`;
 
@@ -153,6 +153,64 @@ export async function montarVitrine({ request, env, slug: slugPedido, proprio = 
         openingHoursSpecification: aberturas.length ? aberturas : undefined,
         areaServed: loja.cidade ? { "@type": "City", name: loja.cidade } : undefined
     };
+
+    /* No site único da rede, a página é das TRÊS unidades.
+
+       Um bloco de Pharmacy por unidade, cada um com o endereço, o horário
+       e a coordenada dela: é o que deixa cada loja ter a sua entidade
+       local no Google ("farmácia perto de mim") mesmo morando todas no
+       mesmo endereço de site. Unidade cujo cadastro não respondeu fica
+       de fora — publicar o endereço de uma com os dados de outra é o
+       erro que este arquivo existe para não cometer. */
+    let dadoEstruturado = farmacia;
+    if (rede && Array.isArray(rede.unidades)) {
+        const outras = await Promise.all(rede.unidades
+            .filter((u) => u.slug !== slug)
+            .map((u) => fetch(`${porteiro(env)}/loja?slug=${encodeURIComponent(u.slug)}`, {
+                cf: { cacheTtl: 300, cacheEverything: true }
+            }).then((r) => (r.ok ? r.json() : null)).catch(() => null)));
+        const blocos = [farmacia];
+        for (const d of outras) {
+            const l = d && d.loja;
+            if (!l) continue;
+            const end = [[l.logradouro, l.numero].filter(Boolean).join(", "), l.complemento]
+                .filter(Boolean).join(" - ");
+            blocos.push({
+                "@context": "https://schema.org",
+                "@type": "Pharmacy",
+                name: l.nome + (l.bairro ? " — " + l.bairro : ""),
+                url: canonico,
+                image: logoDaLoja,
+                telephone: l.telefone || undefined,
+                priceRange: "$",
+                currenciesAccepted: "BRL",
+                address: {
+                    "@type": "PostalAddress",
+                    streetAddress: end,
+                    addressLocality: l.cidade,
+                    addressRegion: l.uf,
+                    postalCode: l.cep,
+                    addressCountry: "BR"
+                },
+                geo: Number.isFinite(l.latitude) && Number.isFinite(l.longitude)
+                    ? { "@type": "GeoCoordinates", latitude: l.latitude, longitude: l.longitude }
+                    : undefined,
+                openingHoursSpecification: (d.horario || []).length ? d.horario.map((h) => ({
+                    "@type": "OpeningHoursSpecification",
+                    dayOfWeek: DIAS[Number(h.dia)] || "Monday",
+                    opens: h.abre,
+                    closes: h.fecha
+                })) : undefined
+            });
+        }
+        if (loja.bairro) farmacia.name = loja.nome + " — " + loja.bairro;
+        dadoEstruturado = blocos;
+        const n = blocos.length;
+        titulo = `${rede.nome || loja.nome} — ${n > 1 ? n + " unidades" : loja.cidade + "/" + loja.uf}`;
+        descricao =
+            `${rede.nome || loja.nome}: ${n > 1 ? n + " unidades" : endereco}. Medicamentos, perfumaria ` +
+            `e higiene com entrega pela unidade mais próxima de você. Veja preços e peça pelo site.`;
+    }
 
     /* A marca da farmácia, escrita no servidor.
 
@@ -256,7 +314,7 @@ export async function montarVitrine({ request, env, slug: slugPedido, proprio = 
            existe só para este seletor poder achá-lo sem confundir com o
            bloco de WebSite, que fica ao lado. */
         .on("script[data-loja-jsonld]", {
-            element: (e) => e.setInnerContent(JSON.stringify(farmacia), { html: true })
+            element: (e) => e.setInnerContent(JSON.stringify(dadoEstruturado), { html: true })
         })
         /* O logotipo no cabeçalho da página. Trocado no servidor pelo
            mesmo motivo da cor: o loja.js chega depois da primeira

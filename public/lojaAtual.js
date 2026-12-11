@@ -93,11 +93,46 @@
         try { localStorage.setItem(LEMBRADO, slug); } catch (e) { /* aba privada */ }
     }
 
+    /* 0. O SITE ÚNICO DA REDE (ver functions/_rede.js).
+
+       O servidor escreve <meta name="rede" content="principal,outra,...">
+       em toda página do endereço da rede. Ali a farmácia "da página" não
+       é uma só: quem atende é a UNIDADE que o CEP do cliente escolheu
+       (rede.js), lembrada no aparelho. Este degrau vem antes de todos,
+       porque no endereço da rede o subdomínio e a meta "loja" dizem a
+       principal, que só é a certa enquanto o cliente não deu CEP. */
+    var ESCOLHIDA = "unidade-rede";
+
+    function unidadesDaRede() {
+        var meta = document.querySelector('meta[name="rede"]');
+        if (!meta) return null;
+        var lista = String(meta.content || "").split(",").map(limpar).filter(Boolean);
+        return lista.length ? lista : null;
+    }
+
+    function daRede(lista) {
+        /* ?unidade= vem dos endereços antigos de cada unidade e do link
+           do painel: "quem chegou pela unidade X, fica com a X". */
+        try {
+            var pedida = limpar(new URL(location.href).searchParams.get("unidade"));
+            if (pedida && lista.indexOf(pedida) >= 0) {
+                try { localStorage.setItem(ESCOLHIDA, pedida); } catch (e) {}
+                return pedida;
+            }
+        } catch (e) {}
+        var guardada = "";
+        try { guardada = limpar(localStorage.getItem(ESCOLHIDA)); } catch (e) {}
+        return lista.indexOf(guardada) >= 0 ? guardada : lista[0];
+    }
+
     var resolvida = null;
 
     function slug() {
 
         if (resolvida !== null) return resolvida;
+
+        var rede = unidadesDaRede();
+        if (rede) { resolvida = daRede(rede); return resolvida; }
 
         var doDominio = doSubdominio();
         var daMeta = daPagina();
@@ -130,6 +165,44 @@
 
     }
 
-    raiz.LojaAtual = { slug: slug, api: api, lembrar: lembrar, LEMBRADO: LEMBRADO };
+    /* Conteúdo que é da REDE, e não da unidade: promoções, banners e
+       encarte. O preço é igual nas três unidades, então a oferta também
+       é — vem sempre da principal. Fora do site único, é o mesmo que
+       api(). */
+    function apiRede(base, rota) {
+        var rede = unidadesDaRede();
+        if (!rede) return api(base, rota);
+        var endereco = String(base || "").replace(/\/+$/, "") + rota;
+        return endereco + (endereco.indexOf("?") >= 0 ? "&" : "?")
+             + "loja=" + encodeURIComponent(rede[0]);
+    }
+
+    /* Troca a unidade que atende. Só aceita unidade desta rede. Avisa a
+       página (evento "unidadeTrocada") para o cadastro — WhatsApp,
+       endereço, horário, coordenada do frete — ser recarregado. */
+    function trocarUnidade(nova) {
+        var rede = unidadesDaRede();
+        nova = limpar(nova);
+        if (!rede || rede.indexOf(nova) < 0) return false;
+        var antes = slug();
+        try { localStorage.setItem(ESCOLHIDA, nova); } catch (e) {}
+        resolvida = nova;
+        if (antes !== nova) {
+            document.dispatchEvent(new CustomEvent("unidadeTrocada", { detail: { de: antes, para: nova } }));
+        }
+        return true;
+    }
+
+    /* Onde guardar o que é do CLIENTE e não da loja (o endereço dele, as
+       buscas recentes). No site único é um lugar só para a rede: trocar
+       de unidade não pode apagar o CEP que acabou de escolher a unidade. */
+    function escopo() {
+        return unidadesDaRede() ? "rede" : slug();
+    }
+
+    raiz.LojaAtual = {
+        slug: slug, api: api, apiRede: apiRede, lembrar: lembrar, LEMBRADO: LEMBRADO,
+        rede: unidadesDaRede, trocarUnidade: trocarUnidade, escopo: escopo
+    };
 
 })(typeof globalThis !== "undefined" ? globalThis : window);

@@ -16,7 +16,7 @@
    primeira vez que ele abrir, não na segunda.
    ===================================================== */
 
-const CACHE = "mais-barato-casca-v14";
+const CACHE = "mais-barato-casca-v15";
 
 /* Só a casca. "/index.html" fica de fora porque o Cloudflare Pages
    responde 308 nele e redireciona para "/", e resposta de redirecionamento
@@ -33,6 +33,7 @@ const CASCA = [
   "/style.css",
   "/script.js",
   "/loja.js",
+  "/rede.js",
   "/abas.js",
   "/entrega.js",
   "/produto",

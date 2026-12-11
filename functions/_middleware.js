@@ -41,6 +41,10 @@
 
 import { montarVitrine } from "./_vitrine.js";
 import { montarPaginaProduto, dadosDaLoja, porteiro } from "./_paginaProduto.js";
+import {
+    REDE, ehHostDaRede, hostsDaRede, ehUnidade, unidadeDoSubdominio,
+    redirecionamentoLigado, comMetaDaRede
+} from "./_rede.js";
 
 /* O domínio da plataforma. Configurável porque o endereço de teste, o de
    produção e o do dia em que a marca mudar não são o mesmo. */
@@ -105,7 +109,32 @@ export async function onRequest(contexto) {
         return Response.redirect(url.origin + "/painel", 302);
     }
 
+    /* O site único da rede vem ANTES de tudo que lê o subdomínio:
+       "drogariamaisbarato.drogalink.com.br" seria lido como o slug "drogariamaisbarato",
+       uma farmácia que não existe. Ver _rede.js. */
+    if (ehHostDaRede(request, env)) {
+        return atenderRede(contexto, url, caminho);
+    }
+
     const loja = lojaDoEndereco(request, env);
+
+    /* Os três subdomínios antigos, depois que o site único estiver no
+       ar e conferido (REDE_REDIRECIONAR=1). 301 com o mesmo caminho: o
+       link de produto compartilhado no WhatsApp semana passada continua
+       abrindo o mesmo produto. E o ?unidade= faz quem chegou pelo
+       endereço da unidade X continuar sendo atendido por ela até
+       informar um CEP.
+
+       O painel fica de fora: a equipe de cada unidade tem o endereço
+       dela salvo, e redirecionar ali só troca de origem sem ganho —
+       com o risco de a CSP do painel não valer na origem nova. */
+    const unidadeAntiga = loja ? unidadeDoSubdominio(prefixoDoEndereco(request, env)) : "";
+    if (unidadeAntiga && redirecionamentoLigado(env)
+        && !/^\/painel(\.html)?(\/|$)/.test(caminho)) {
+        const destino = new URL(url.pathname + url.search, "https://" + hostsDaRede(env)[0]);
+        if (!destino.searchParams.has("unidade")) destino.searchParams.set("unidade", unidadeAntiga);
+        return Response.redirect(destino.href, 301);
+    }
 
     /* O caminho de 100% do tráfego de hoje: não é subdomínio de loja,
        segue para o arquivo ou para a rota de sempre. */
@@ -220,4 +249,88 @@ export async function onRequest(contexto) {
        entre as farmácias é o que a vitrine e a página de produto
        carregam — e isso elas já resolvem sozinhas. */
     return next();
+}
+
+
+/* =====================================================================
+   O site único da rede
+   ===================================================================== */
+
+async function atenderRede(contexto, url, caminho) {
+    const { request, env, next } = contexto;
+    const principal = REDE.principal;
+
+    /* O painel continua sendo o painel. */
+    if (/^\/painel(\.html)?(\/|$)/.test(caminho)) return next();
+
+    if (caminho === "/robots.txt") {
+        return new Response(
+            "User-agent: *\nAllow: /\nDisallow: /painel\nDisallow: /painel.html\n" +
+            "Sitemap: " + url.origin + "/sitemap.xml\n",
+            { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=300" } }
+        );
+    }
+
+    /* Um sitemap só para a rede: o produto existe UMA vez, no endereço
+       da rede. É o fim dos três sitemaps disputando o mesmo remédio. O
+       arquivo é gerado pelo workflow (seo/rede.xml), já com o endereço
+       oficial — a Pages não tem CPU para montar 6.800 URLs por pedido. */
+    if (caminho === "/sitemap.xml" || caminho === "/sitemap-paginas.xml" || caminho === "/sitemap-produtos.xml") {
+        const arquivo = await env.ASSETS.fetch(new Request(url.origin + "/seo/rede.xml"));
+        const publicado = arquivo.ok && /xml/i.test(arquivo.headers.get("Content-Type") || "");
+        const xml = { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=300" };
+        if (caminho === "/sitemap-produtos.xml") {
+            return publicado
+                ? new Response(arquivo.body, { headers: xml })
+                : new Response("Sitemap de produtos ainda não publicado", { status: 404 });
+        }
+        if (caminho === "/sitemap.xml" && publicado) {
+            return new Response('<?xml version="1.0" encoding="UTF-8"?>' +
+                '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+                '<sitemap><loc>' + url.origin + '/sitemap-paginas.xml</loc></sitemap>' +
+                '<sitemap><loc>' + url.origin + '/sitemap-produtos.xml</loc></sitemap></sitemapindex>',
+                { headers: xml });
+        }
+        return new Response('<?xml version="1.0" encoding="UTF-8"?>\n' +
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+            '<url><loc>' + url.origin + '/</loc></url></urlset>', { headers: xml });
+    }
+
+    /* A raiz é a vitrine da rede: catálogo e preço da principal, as três
+       unidades no dado estruturado. */
+    if (caminho === "/") {
+        return comMetaDaRede(await montarVitrine({ request, env, slug: principal, proprio: true, rede: REDE }));
+    }
+
+    /* Produto: preço da rede, canônico no endereço da rede. */
+    const produto = caminho.match(/^\/produto\/(.+)$/);
+    if (produto) {
+        const { nome, catalogo } = await dadosDaLoja(principal, env);
+        return comMetaDaRede(await montarPaginaProduto({
+            request, env,
+            rota: produto[1],
+            slugLoja: principal,
+            nomeLoja: REDE.nome || nome,
+            catalogo,
+            proprio: true
+        }));
+    }
+
+    /* /loja/<unidade>/... — o formato da plataforma, e o que o card do
+       carrinho monta. Encurta para o endereço da rede e leva a unidade
+       junto, para não trocar quem atende no meio da compra. Slug que
+       não é desta rede vai para a raiz: o site da rede não serve a
+       vitrine de outra farmácia. */
+    const dentroDeLoja = caminho.match(/^\/loja\/([a-z0-9-]+)(\/.*)?$/);
+    if (dentroDeLoja) {
+        const destino = new URL((dentroDeLoja[2] && dentroDeLoja[2] !== "/" ? dentroDeLoja[2] : "/") + url.search, url.origin);
+        if (ehUnidade(dentroDeLoja[1]) && !destino.searchParams.has("unidade")) {
+            destino.searchParams.set("unidade", dentroDeLoja[1]);
+        }
+        return Response.redirect(destino.href, 301);
+    }
+
+    /* Carrinho, encarte, oferta, CSS: os mesmos arquivos, com a meta da
+       rede nas páginas HTML. */
+    return comMetaDaRede(await next());
 }

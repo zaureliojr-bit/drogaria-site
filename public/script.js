@@ -734,7 +734,7 @@ async function aplicarPromocoesDoPainel() {
 
   let promocoes, ofertasDeQuantidade;
   try {
-    const resposta = await fetch(LojaAtual.api(API_PEDIDOS_D1, "/promocoes"), { cache: "no-cache" });
+    const resposta = await fetch(LojaAtual.apiRede(API_PEDIDOS_D1, "/promocoes"), { cache: "no-cache" });
     if (!resposta.ok) throw new Error("HTTP " + resposta.status);
     const corpo = await resposta.json();
     promocoes = corpo.promocoes || [];
@@ -802,7 +802,7 @@ async function carregarChamadaDoEncarte() {
   if (!link || !API_PEDIDOS_D1) return;
 
   try {
-    const resposta = await fetch(LojaAtual.api(API_PEDIDOS_D1, "/encarte"), { cache: "no-cache" });
+    const resposta = await fetch(LojaAtual.apiRede(API_PEDIDOS_D1, "/encarte"), { cache: "no-cache" });
     if (!resposta.ok) return;
 
     const { encarte } = await resposta.json();
@@ -876,7 +876,7 @@ function bannerHTML(b) {
 async function buscarBannersDoPainel() {
   if (!API_PEDIDOS_D1) return null;
 
-  const resposta = await fetch(LojaAtual.api(API_PEDIDOS_D1, "/banners"), { cache: "no-cache" });
+  const resposta = await fetch(LojaAtual.apiRede(API_PEDIDOS_D1, "/banners"), { cache: "no-cache" });
   if (!resposta.ok) throw new Error("HTTP " + resposta.status);
 
   const dados = await resposta.json();
@@ -2362,7 +2362,7 @@ function fecharSugestoes() {
   el("busca")?.setAttribute("aria-expanded", "false");
 }
 
-function chaveHistoricoBusca() { return "busca-recente:" + (LojaAtual.slug() || location.hostname); }
+function chaveHistoricoBusca() { return "busca-recente:" + ((LojaAtual.escopo ? LojaAtual.escopo() : LojaAtual.slug()) || location.hostname); }
 function historicoBusca() {
   try { const dados = JSON.parse(sessionStorage.getItem(chaveHistoricoBusca()) || "[]"); return Array.isArray(dados) ? dados.filter(v => typeof v === "string").slice(0,6) : []; } catch { return []; }
 }
@@ -4088,7 +4088,8 @@ async function calcularFrete({ automatico = false } = {}) {
      Calcular assim mesmo seria usar a coordenada da PRIMEIRA farmácia,
      escrita no alto deste arquivo, e cobrar de um cliente de Diadema a
      distância até São Bernardo. Ver LOJA_SEM_COORDENADA. */
-  if (LOJA_SEM_COORDENADA) {
+  const redeAtiva = !!(window.Rede && window.Rede.ativa());
+  if (LOJA_SEM_COORDENADA && !redeAtiva) {
     freteCalculado = null;
     mostrarResultadoFrete(
       "Nosso time de vendas confirma a taxa de entrega no WhatsApp quando receber seu pedido.",
@@ -4128,9 +4129,28 @@ async function calcularFrete({ automatico = false } = {}) {
       return;
     }
 
-    const dist = calcularDistanciaKm(LOJA_LAT, LOJA_LNG, coords.lat, coords.lng);
+    /* Site único: o endereço completo escolhe a unidade mais próxima
+       que entrega ali, e a taxa é medida DELA. Mede com a coordenada e o
+       raio que a escolha devolveu, sem esperar o cadastro da unidade
+       nova carregar — o WhatsApp e o rodapé trocam logo depois, sozinhos. */
+    let origemLat = LOJA_LAT, origemLng = LOJA_LNG, raioMax = RAIO_MAX_KM;
+    if (redeAtiva) {
+      const escolhida = await window.Rede.escolherPorCoordenada(coords).catch(() => null);
+      if (fuiAtropelado()) return;
+      if (escolhida) {
+        origemLat = escolhida.unidade.lat;
+        origemLng = escolhida.unidade.lng;
+        raioMax = escolhida.unidade.raio;
+      } else if (LOJA_SEM_COORDENADA) {
+        freteCalculado = null;
+        mostrarResultadoFrete("Nosso time de vendas confirma a taxa de entrega no WhatsApp quando receber seu pedido.", "ok");
+        return;
+      }
+    }
 
-    if (dist > RAIO_MAX_KM) {
+    const dist = calcularDistanciaKm(origemLat, origemLng, coords.lat, coords.lng);
+
+    if (dist > raioMax) {
       window.registrarDiagnosticoGA4?.("frete_fora_area");
       freteCalculado = null;
       chaveFreteCalculada = chave;
