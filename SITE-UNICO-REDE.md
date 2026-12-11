@@ -34,16 +34,16 @@ Ver `public/rede.js` e `public/lojaAtual.js`.
 
 ## Ligar — passo a passo
 
-Endereço do site único: **`drogariamaisbarato.drogalink.com.br`** (já é o
+Endereço do site único: **`drogariamaisbaratosp.drogalink.com.br`** (já é o
 padrão no código, em `functions/_rede.js`). Nada muda no ar antes do
 passo 1.
 
-1. **Ligar o endereço.** Cloudflare → Workers & Pages → `drogaria-site` →
+1. **Ligar o endereço.** Cloudflare → Workers & Pages → `maisbaratopqsaober` (o projeto da Pages ligado a este repositório; é o que já tem `mais-barato.drogalink.com.br` em Custom domains) →
    Custom domains → *Set up a custom domain* →
-   `drogariamaisbarato.drogalink.com.br`. Como o `drogalink.com.br` está na
+   `drogariamaisbaratosp.drogalink.com.br`. Como o `drogalink.com.br` está na
    mesma conta, o DNS e o certificado saem sozinhos em alguns minutos.
 
-2. **Conferir.** Abra `https://drogariamaisbarato.drogalink.com.br`:
+2. **Conferir.** Abra `https://drogariamaisbaratosp.drogalink.com.br`:
    - aparece "Atendimento: Unidade Parque São Bernardo · trocar unidade";
    - informe um CEP perto da Prudente: a unidade troca e o botão de
      WhatsApp passa a ser o da Prudente;
@@ -54,7 +54,7 @@ passo 1.
      coordenada não entra na escolha automática.
 
 3. **Redirecionar os endereços antigos** (só depois de conferir o 2).
-   Workers & Pages → `drogaria-site` → Settings → Variables and Secrets →
+   Workers & Pages → `maisbaratopqsaober` → Settings → Variables and Secrets →
    *Production* → Add:
    - `REDE_REDIRECIONAR` = `1`
 
@@ -68,7 +68,7 @@ passo 1.
 
 4. **Google.** O workflow diário gera o sitemap da rede
    (`public/seo/rede.xml`) sozinho. No Search Console, adicione a
-   propriedade `drogariamaisbarato.drogalink.com.br`, envie o
+   propriedade `drogariamaisbaratosp.drogalink.com.br`, envie o
    `sitemap.xml` e, nas propriedades dos subdomínios antigos, use
    *Mudança de endereço* apontando para o novo.
 
@@ -76,7 +76,7 @@ passo 1.
 
 1. Adicione o domínio (ex.: `drogariamaisbarato.com.br`) em Custom domains.
 2. Crie a variável `REDE_HOSTS` com o domínio próprio **primeiro**:
-   `drogariamaisbarato.com.br,drogariamaisbarato.drogalink.com.br`
+   `drogariamaisbarato.com.br,drogariamaisbaratosp.drogalink.com.br`
    — o primeiro da lista é o oficial e o destino dos redirecionamentos.
 3. GitHub → Settings → Secrets and variables → Actions → Variables:
    `SEO_REDE_HOST` = o domínio próprio (sem ela, o sitemap usa o
