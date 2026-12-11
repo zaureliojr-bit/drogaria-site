@@ -36,7 +36,7 @@
 
    O DOMÍNIO PRÓPRIO, DEPOIS
 
-   Hoje: drogariamaisbarato.drogalink.com.br. Amanhã:
+   Hoje: drogariamaisbaratosp.drogalink.com.br. Amanhã:
    o domínio da rede. A troca é acrescentar o domínio novo NO INÍCIO de
    REDE_HOSTS — o primeiro da lista é o destino dos redirecionamentos —
    e nenhuma linha de código muda. Ver SITE-UNICO-REDE.md.
@@ -67,7 +67,7 @@ const HOST_VALIDO = /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/;
    nenhuma requisição chega com este Host — o padrão não muda nada no ar.
    REDE_HOSTS, quando existe, substitui o padrão (é por ela que entra o
    domínio próprio, ver SITE-UNICO-REDE.md). */
-const HOSTS_PADRAO = "drogariamaisbarato.drogalink.com.br";
+const HOSTS_PADRAO = "drogariamaisbaratosp.drogalink.com.br";
 
 /* Os endereços do site único, na ordem em que foram escritos. O
    primeiro é o "oficial": destino dos redirecionamentos e do sitemap. */

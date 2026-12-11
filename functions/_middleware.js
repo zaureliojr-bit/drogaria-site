@@ -110,7 +110,7 @@ export async function onRequest(contexto) {
     }
 
     /* O site único da rede vem ANTES de tudo que lê o subdomínio:
-       "drogariamaisbarato.drogalink.com.br" seria lido como o slug "drogariamaisbarato",
+       "drogariamaisbaratosp.drogalink.com.br" seria lido como o slug "drogariamaisbaratosp",
        uma farmácia que não existe. Ver _rede.js. */
     if (ehHostDaRede(request, env)) {
         return atenderRede(contexto, url, caminho);
