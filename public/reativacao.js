@@ -302,15 +302,39 @@
 
     }
 
+    /* Emoji de quatro bytes -> parecido de três bytes (com o seletor
+       FE0F, que faz o celular desenhá-lo colorido). */
+    var EMOJI_SEGURO = {
+        "😊": "☺️", "🙂": "☺️", "😀": "☺️", "😃": "☺️", "😁": "☺️",
+        "💙": "♥️", "❤": "♥️", "💚": "♥️", "💛": "♥️", "🧡": "♥️", "💜": "♥️",
+        "💊": "⚕️", "🩺": "⚕️", "🏥": "⚕️",
+        "🛒": "✅", "🛍️": "✅", "🛍": "✅",
+        "👋": "✋", "🙏": "✋", "👍": "✔️",
+        "📞": "☎️", "📱": "☎️", "📲": "☎️",
+        "🚚": "➡️", "📍": "✉️", "💳": "☑️", "📋": "⚠️",
+        "🎁": "★", "🎉": "★", "✨": "✨", "⭐": "⭐", "🌟": "⭐"
+    };
+
+    function semEmojiQuebradico(texto) {
+        return String(texto).replace(/\p{Extended_Pictographic}\uFE0F?/gu, function (e) {
+            var base = e.replace(/\uFE0F$/, "");
+            if (EMOJI_SEGURO[e] || EMOJI_SEGURO[base]) return EMOJI_SEGURO[e] || EMOJI_SEGURO[base];
+            return e.codePointAt(0) > 0xFFFF ? "" : e;
+        }).replace(/[ \t]+\n/g, "\n").replace(/ {2,}/g, " ");
+    }
+
     function linkWhatsApp(registro, mensagem) {
 
         if (!registro.telefone.e164) return null;
 
         /* Direto no api.whatsapp.com/send, e não no wa.me: o
-           redirecionamento do wa.me troca os emojis do modelo (😊 💙 💊
-           🛒) por "�". Ver linkWhatsApp() no script.js. */
+           redirecionamento do wa.me troca os emojis por "�". E mesmo
+           direto, pelo WhatsApp do computador os emojis de quatro bytes
+           (acima de U+FFFF) continuam virando "�" — por isso os mais
+           comuns viram o equivalente de três bytes, que chega inteiro.
+           Ver linkWhatsApp() no script.js. */
         return "https://api.whatsapp.com/send?phone=" + registro.telefone.e164 +
-               "&text=" + encodeURIComponent(mensagem);
+               "&text=" + encodeURIComponent(semEmojiQuebradico(mensagem));
 
     }
 
