@@ -72,7 +72,7 @@ passo 1.
    `sitemap.xml` e, nas propriedades dos subdomínios antigos, use
    *Mudança de endereço* apontando para o novo.
 
-## Domínio próprio: drogariamaisbaratosp.com.br
+## Domínio próprio: drogariamaisbaratosp.com.br (no ar desde 11/12/2026)
 
 1. O domínio precisa estar na mesma conta da Cloudflare (Adicionar
    site → trocar os servidores DNS no Registro.br pelos que a
@@ -87,9 +87,8 @@ passo 1.
    os subdomínios antigos das unidades levam para ele (301, mesmo
    caminho; o painel fica de fora). Variável só vale depois de um novo
    deploy: Deployments → último → "Tentar novamente a implantação".
-4. GitHub → Settings → Secrets and variables → Actions → Variables:
-   `SEO_REDE_HOST` = `drogariamaisbaratosp.com.br`, e rodar o workflow
-   do sitemap.
+4. Sitemap: o padrão do workflow já é `drogariamaisbaratosp.com.br`
+   (a variável `SEO_REDE_HOST` no GitHub só é preciso para trocar).
 5. Search Console: propriedade de Domínio `drogariamaisbaratosp.com.br`
    (verifica sozinha pela Cloudflare) e enviar `sitemap.xml`.
 
