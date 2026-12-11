@@ -27,15 +27,16 @@
 
    NADA LIGA SOZINHO
 
-   O site único só responde nos endereços listados em REDE_HOSTS
-   (variável da Pages, separada por vírgula). Sem ela, este arquivo não
-   muda nada no ar. E os três subdomínios antigos só passam a
+   O site único só responde nos endereços de REDE_HOSTS (variável da
+   Pages, separada por vírgula; sem ela, vale HOSTS_PADRAO abaixo). Só
+   chega requisição nesses endereços depois de o domínio ser adicionado
+   em Custom domains. E os três subdomínios antigos só passam a
    redirecionar para o endereço novo quando REDE_REDIRECIONAR=1 — o
    último passo, depois de conferir o endereço novo funcionando.
 
    O DOMÍNIO PRÓPRIO, DEPOIS
 
-   Hoje: um subdomínio (ex.: maisbarato.drogalink.com.br). Amanhã:
+   Hoje: drogariamaisbarato.drogalink.com.br. Amanhã:
    o domínio da rede. A troca é acrescentar o domínio novo NO INÍCIO de
    REDE_HOSTS — o primeiro da lista é o destino dos redirecionamentos —
    e nenhuma linha de código muda. Ver SITE-UNICO-REDE.md.
@@ -60,10 +61,18 @@ export const REDE = {
 
 const HOST_VALIDO = /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/;
 
+/* O endereço da rede enquanto não há domínio próprio. Escrito aqui, e
+   não só na variável, para que ligar o site único seja UM passo na
+   Cloudflare: adicionar este domínio em Custom domains. Antes disso,
+   nenhuma requisição chega com este Host — o padrão não muda nada no ar.
+   REDE_HOSTS, quando existe, substitui o padrão (é por ela que entra o
+   domínio próprio, ver SITE-UNICO-REDE.md). */
+const HOSTS_PADRAO = "drogariamaisbarato.drogalink.com.br";
+
 /* Os endereços do site único, na ordem em que foram escritos. O
    primeiro é o "oficial": destino dos redirecionamentos e do sitemap. */
 export function hostsDaRede(env) {
-    return String((env && env.REDE_HOSTS) || "")
+    return String((env && env.REDE_HOSTS) || HOSTS_PADRAO)
         .toLowerCase()
         .split(/[\s,]+/)
         .map((h) => h.replace(/^https?:\/\//, "").replace(/\/.*$/, ""))

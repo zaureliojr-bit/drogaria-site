@@ -34,49 +34,53 @@ Ver `public/rede.js` e `public/lojaAtual.js`.
 
 ## Ligar — passo a passo
 
-Nada disso muda o que está no ar até a variável do passo 2 existir.
+Endereço do site único: **`drogariamaisbarato.drogalink.com.br`** (já é o
+padrão no código, em `functions/_rede.js`). Nada muda no ar antes do
+passo 1.
 
-1. **O subdomínio.** Pages → `drogaria-site` → Custom domains → adicionar o
-   endereço da rede, por exemplo `maisbarato.drogalink.com.br`.
+1. **Ligar o endereço.** Cloudflare → Workers & Pages → `drogaria-site` →
+   Custom domains → *Set up a custom domain* →
+   `drogariamaisbarato.drogalink.com.br`. Como o `drogalink.com.br` está na
+   mesma conta, o DNS e o certificado saem sozinhos em alguns minutos.
 
-2. **A variável.** Pages → Settings → Variables and Secrets:
-   - `REDE_HOSTS` = `maisbarato.drogalink.com.br`
-
-   Publique de novo (Deployments → Retry) para a variável valer.
-
-3. **Conferir.** Abra o endereço novo:
+2. **Conferir.** Abra `https://drogariamaisbarato.drogalink.com.br`:
    - aparece "Atendimento: Unidade Parque São Bernardo · trocar unidade";
    - informe um CEP perto da Prudente: a unidade troca e o botão de
      WhatsApp passa a ser o da Prudente;
    - faça um pedido de teste e confira que ele cai no painel **da
-     unidade** escolhida (aba Filiais → Operar nesta).
-   - Confira as **coordenadas e o raio de entrega** das três na aba Filiais:
-     é com eles que o site escolhe a unidade. Unidade sem coordenada
-     não entra na escolha automática.
+     unidade** escolhida (aba Filiais → Operar nesta);
+   - confira as **coordenadas e o raio de entrega** das três na aba
+     Filiais: é com eles que o site escolhe a unidade. Unidade sem
+     coordenada não entra na escolha automática.
 
-4. **O sitemap.** GitHub → Settings → Secrets and variables → Actions →
-   Variables: `SEO_REDE_HOST` = `maisbarato.drogalink.com.br`. O workflow
-   diário passa a gerar `public/seo/rede.xml`. No Search Console, adicione
-   a propriedade do endereço novo e envie o `sitemap.xml`.
-
-5. **Redirecionar os endereços antigos** (só depois de conferir o 3):
+3. **Redirecionar os endereços antigos** (só depois de conferir o 2).
+   Workers & Pages → `drogaria-site` → Settings → Variables and Secrets →
+   *Production* → Add:
    - `REDE_REDIRECIONAR` = `1`
 
+   e publique de novo (Deployments → no último, *Retry deployment*).
    Os três subdomínios antigos passam a responder com 301 para o endereço
    da rede, com o mesmo caminho (link de produto antigo continua abrindo o
    mesmo produto) e com a unidade junto. **O painel de cada unidade não
    redireciona**: `mb-prudente.drogalink.com.br/painel` continua igual.
 
-   Depois, no Search Console de cada subdomínio antigo, use *Mudança de
-   endereço* apontando para o novo.
+   Para desfazer: apague a variável e publique de novo.
+
+4. **Google.** O workflow diário gera o sitemap da rede
+   (`public/seo/rede.xml`) sozinho. No Search Console, adicione a
+   propriedade `drogariamaisbarato.drogalink.com.br`, envie o
+   `sitemap.xml` e, nas propriedades dos subdomínios antigos, use
+   *Mudança de endereço* apontando para o novo.
 
 ## Migrar para o domínio próprio (depois)
 
 1. Adicione o domínio (ex.: `drogariamaisbarato.com.br`) em Custom domains.
-2. Coloque-o **no início** de `REDE_HOSTS`:
-   `drogariamaisbarato.com.br,maisbarato.drogalink.com.br`
+2. Crie a variável `REDE_HOSTS` com o domínio próprio **primeiro**:
+   `drogariamaisbarato.com.br,drogariamaisbarato.drogalink.com.br`
    — o primeiro da lista é o oficial e o destino dos redirecionamentos.
-3. Troque `SEO_REDE_HOST` para o domínio próprio.
+3. GitHub → Settings → Secrets and variables → Actions → Variables:
+   `SEO_REDE_HOST` = o domínio próprio (sem ela, o sitemap usa o
+   subdomínio).
 4. Search Console: *Mudança de endereço* do subdomínio para o domínio.
 
 Nenhuma linha de código muda. Se o domínio próprio não terminar em
