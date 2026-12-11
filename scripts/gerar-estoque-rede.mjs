@@ -106,13 +106,16 @@ const saida = {
     estoque
 };
 
-/* Só regrava se o ESTOQUE mudou: a data sozinha não vale um comit. */
+/* Só regrava se o ESTOQUE mudou — ou se a data passou de 12 h: o site
+   ignora arquivo com mais de 26 h, e num feriado sem venda o estoque
+   fica igual o dia todo sem estar errado. */
 const pasta = new URL("../dados/", import.meta.url);
 const arquivo = new URL("estoque-rede.json", pasta);
 await mkdir(pasta, { recursive: true });
 const anterior = await readFile(arquivo, "utf8").then(JSON.parse).catch(() => null);
 const igual = anterior && JSON.stringify(anterior.estoque) === JSON.stringify(estoque)
-    && JSON.stringify(anterior.nomes) === JSON.stringify(saida.nomes);
+    && JSON.stringify(anterior.nomes) === JSON.stringify(saida.nomes)
+    && Date.now() - Date.parse(anterior.atualizado) < 12 * 60 * 60 * 1000;
 if (!igual) await writeFile(arquivo, JSON.stringify(saida) + "\n");
 
 console.log(`${Object.keys(estoque).length} produtos com estoque fora da principal; ` +
