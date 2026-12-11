@@ -99,9 +99,14 @@ console.log("\n4. a mensagem de cada um");
 
     const link = linkWhatsApp(r, msg);
     conferir("o link vai para o número certo",
-        link.startsWith("https://wa.me/5519975172840?text="), link.slice(0, 50));
+        link.startsWith("https://api.whatsapp.com/send?phone=5519975172840&text="), link.slice(0, 60));
     conferir("e a mensagem vai codificada, sem quebrar o link",
         !/ /.test(link), link.slice(0, 80));
+    /* O modelo padrão tem 😊 💙 💊 🛒: eles têm de sair codificados por
+       inteiro (UTF-8 de 4 bytes), e não como "�". */
+    const comEmoji = linkWhatsApp(r, "Oi 😊 🛒");
+    conferir("emoji de 4 bytes vai inteiro no link",
+        comEmoji.endsWith("&text=Oi%20%F0%9F%98%8A%20%F0%9F%9B%92") && !/%EF%BF%BD/.test(comEmoji), comEmoji);
 }
 
 /* ---- 5. nomes que o título antigo estragava ----------------------------- */

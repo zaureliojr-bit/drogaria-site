@@ -306,8 +306,11 @@
 
         if (!registro.telefone.e164) return null;
 
-        return "https://wa.me/" + registro.telefone.e164 +
-               "?text=" + encodeURIComponent(mensagem);
+        /* Direto no api.whatsapp.com/send, e não no wa.me: o
+           redirecionamento do wa.me troca os emojis do modelo (😊 💙 💊
+           🛒) por "�". Ver linkWhatsApp() no script.js. */
+        return "https://api.whatsapp.com/send?phone=" + registro.telefone.e164 +
+               "&text=" + encodeURIComponent(mensagem);
 
     }
 
