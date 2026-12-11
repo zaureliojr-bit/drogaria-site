@@ -9991,9 +9991,12 @@ async function renderOrcamentoCompras(resumos,disponiveis,mes,filial,moeda){
  if(fim<inicio){aviso.textContent="Mês futuro: sem faturamento realizado.";return;}
  aviso.textContent="Consultando faturamento e metas do Farmax...";
  try{
- const params=new URLSearchParams({inicio,fim}),[vendas,metas,status,classes]=await Promise.all([consultarRelatorioRede("/vendas/rede?"+params),consultarRelatorioRede("/vendas/rede/metas?ano="+ano+"&mes="+numero),consultarRelatorioRede("/vendas/rede/status"),consultarRelatorioRede("/vendas/rede/classes?"+params)]);
+ const params=new URLSearchParams({inicio,fim}),[vendas,metas,status,classes]=await Promise.all([consultarRelatorioRede("/vendas/rede?"+params),consultarRelatorioRede("/vendas/rede/metas?ano="+ano+"&mes="+numero),consultarRelatorioRede("/vendas/rede/status"),consultarRelatorioRede("/vendas/rede/classes?"+params).catch(e=>({falha:e}))]);
  if(!valido())return;
- if(![vendas,metas,status,classes].every(x=>x?.ok)||!Array.isArray(vendas.registros)||!Array.isArray(metas.metas)||!Array.isArray(status.filiais)||!Array.isArray(classes.registros))throw Error("Resposta incompleta");
+ if(![vendas,metas,status].every(x=>x?.ok)||!Array.isArray(vendas.registros)||!Array.isArray(metas.metas)||!Array.isArray(status.filiais))throw Error("Resposta incompleta");
+ // Vendas por classe é um detalhamento: se só essa rota falhar (ex.: worker
+ // sem /vendas/rede/classes), o orçamento continua e o quadro de classes avisa.
+ const classesOk=classes?.ok&&Array.isArray(classes.registros),classesErro=classesOk?"":String(classes?.falha?.message||"Resposta incompleta");
  const ids={prudente:1,"jd-silvina":2,oliveira:3},selecionadas=Object.keys(comprasNomes).filter(k=>!filial||k===filial);
  const ultimo=status.ultimo,instante=new Date(ultimo?.extraido_em||"");
  const idade=Date.now()-instante.getTime(),atrasado=!Number.isFinite(idade)||idade>9000000||idade< -300000;
@@ -10054,7 +10057,8 @@ async function renderOrcamentoCompras(resumos,disponiveis,mes,filial,moeda){
  const titulo=document.createElement("h3");titulo.textContent="Vendas por classe · Farmax";alvo.append(titulo);
  const destino=document.createElement("div");alvo.append(destino);
  const classesAgrupadas=new Map();
- for(const registro of classes.registros){
+ if(!classesOk){const p=document.createElement("p");p.textContent="Vendas por classe indisponível: "+(classesErro.startsWith("ROTA:")?"o worker de pedidos ainda não tem a rota "+classesErro.slice(5).split("?")[0]+" (publique a versão atual do pedidos-proxy).":classesErro);destino.append(p);}
+ for(const registro of classesOk?classes.registros:[]){
   const loja=selecionadas.find(k=>ids[k]===Number(registro.filial));
   if(!loja||registro.vendas==null||!Number.isFinite(Number(registro.vendas)))continue;
   const nome=String(registro.classe||"Sem classe").trim();
@@ -10065,7 +10069,7 @@ async function renderOrcamentoCompras(resumos,disponiveis,mes,filial,moeda){
   grupo.total+=valor;
  }
  const linhasClasses=[...classesAgrupadas.values()].sort((a,b)=>b.total-a.total||a.nome.localeCompare(b.nome,"pt-BR"));
- comprasTabela(destino,["Classe",...selecionadas.map(k=>comprasNomes[k]),"Total"],linhasClasses.map(grupo=>[
+ if(classesOk)comprasTabela(destino,["Classe",...selecionadas.map(k=>comprasNomes[k]),"Total"],linhasClasses.map(grupo=>[
   grupo.nome,...selecionadas.map(k=>grupo.valores.has(k)?moeda(grupo.valores.get(k)):"—"),moeda(grupo.total)
  ]));
  if(selecionadas.some(k=>vendasPorFilial.get(k)?.v===null))aviso.textContent+=" Período incompleto: valores ausentes não são tratados como zero.";
