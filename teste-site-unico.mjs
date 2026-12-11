@@ -24,7 +24,7 @@
      npx wrangler pages dev public --port 8821 \
        --binding PEDIDOS_PROXY_URL=http://127.0.0.1:8899 \
        --binding DOMINIO_PLATAFORMA=teste.local \
-       --binding REDE_HOSTS=maisbarato.teste.local \
+       --binding REDE_HOSTS=maisbarato.teste.local,www.maisbarato.teste.local,maisbarato-antigo.teste.local \
        --binding REDE_REDIRECIONAR=1
      BASE=http://127.0.0.1:8821 node teste-site-unico.mjs
 */
@@ -111,6 +111,22 @@ conferir("subdomínio da principal também redireciona",
 const centroSemRedirecionar = await buscar("/produto/x-7891106000888", "farma-centro.teste.local");
 conferir("farmácia de outro dono não é redirecionada", centroSemRedirecionar.status !== 301,
     String(centroSemRedirecionar.status));
+
+const secundario = await buscar("/produto/x-7891106000888?unidade=mb-jdsilvina", "maisbarato-antigo.teste.local");
+conferir("outro endereço da rede: 301 para o oficial, mesmo caminho",
+    secundario.status === 301 && secundario.headers.location === `https://${REDE}/produto/x-7891106000888?unidade=mb-jdsilvina`,
+    `${secundario.status} ${secundario.headers.location}`);
+
+const www = await buscar("/", "www.maisbarato.teste.local");
+conferir("www: 301 para o oficial", www.status === 301 && www.headers.location === `https://${REDE}/`,
+    `${www.status} ${www.headers.location}`);
+
+const secundarioPainel = await buscar("/painel", "maisbarato-antigo.teste.local");
+conferir("outro endereço da rede: painel NÃO redireciona", secundarioPainel.status !== 301,
+    `${secundarioPainel.status} ${secundarioPainel.headers.location}`);
+
+const oficialSemVolta = await buscar("/", REDE);
+conferir("endereço oficial não redireciona", oficialSemVolta.status === 200, String(oficialSemVolta.status));
 
 console.log("\nnavegador");
 
