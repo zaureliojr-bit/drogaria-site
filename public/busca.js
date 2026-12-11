@@ -138,6 +138,9 @@
         const frase=consulta.join(" ");
         if(d.frase===frase) total+=40;
         else if(d.frase.startsWith(frase+" ")) total+=18;
+        /* Palavra ainda pela metade ("dip"): o nome que COMEÇA com ela
+           vem antes do que só a tem no meio ("Adesivo Dipirona"). */
+        else if(/[a-z]$/.test(frase) && d.frase.startsWith(frase)) total+=12;
         else if((" "+d.frase+" ").includes(" "+frase+" ")) total+=9;
         return {total,corrigidos};
     }
