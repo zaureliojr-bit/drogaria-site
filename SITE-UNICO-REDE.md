@@ -72,20 +72,26 @@ passo 1.
    `sitemap.xml` e, nas propriedades dos subdomínios antigos, use
    *Mudança de endereço* apontando para o novo.
 
-## Migrar para o domínio próprio (depois)
+## Domínio próprio: drogariamaisbaratosp.com.br
 
-1. Adicione o domínio (ex.: `drogariamaisbarato.com.br`) em Custom domains.
-2. Crie a variável `REDE_HOSTS` com o domínio próprio **primeiro**:
-   `drogariamaisbarato.com.br,drogariamaisbaratosp.drogalink.com.br`
-   — o primeiro da lista é o oficial e o destino dos redirecionamentos.
-3. GitHub → Settings → Secrets and variables → Actions → Variables:
-   `SEO_REDE_HOST` = o domínio próprio (sem ela, o sitemap usa o
-   subdomínio).
-4. Search Console: *Mudança de endereço* do subdomínio para o domínio.
-
-Nenhuma linha de código muda. Se o domínio próprio não terminar em
-`drogalink.com.br`, nada mais é preciso: o site reconhece a rede pela
-variável, não pelo nome.
+1. O domínio precisa estar na mesma conta da Cloudflare (Adicionar
+   site → trocar os servidores DNS no Registro.br pelos que a
+   Cloudflare indicar → esperar ficar "Ativo").
+2. Pages → `maisbaratopqsaober` → Domínios personalizados: adicione
+   `drogariamaisbaratosp.com.br` e `www.drogariamaisbaratosp.com.br`.
+   Espere os dois ficarem "Ativo".
+3. Pages → Configurações → Variáveis (Produção):
+   `REDE_HOSTS` =
+   `drogariamaisbaratosp.com.br,www.drogariamaisbaratosp.com.br,drogariamaisbaratosp.drogalink.com.br`
+   O primeiro é o oficial. Com `REDE_REDIRECIONAR=1`, os outros dois e
+   os subdomínios antigos das unidades levam para ele (301, mesmo
+   caminho; o painel fica de fora). Variável só vale depois de um novo
+   deploy: Deployments → último → "Tentar novamente a implantação".
+4. GitHub → Settings → Secrets and variables → Actions → Variables:
+   `SEO_REDE_HOST` = `drogariamaisbaratosp.com.br`, e rodar o workflow
+   do sitemap.
+5. Search Console: propriedade de Domínio `drogariamaisbaratosp.com.br`
+   (verifica sozinha pela Cloudflare) e enviar `sitemap.xml`.
 
 ## Cupom, estoque e WhatsApp na rede
 

@@ -263,6 +263,17 @@ async function atenderRede(contexto, url, caminho) {
     /* O painel continua sendo o painel. */
     if (/^\/painel(\.html)?(\/|$)/.test(caminho)) return next();
 
+    /* Um endereço só para a rede: o primeiro de REDE_HOSTS é o oficial
+       (o domínio próprio), e os outros — o www, o subdomínio
+       drogalink.com.br de antes — levam para ele com o mesmo caminho.
+       Sem isso o Google veria duas cópias do site inteiro, e o link de
+       produto mandado no WhatsApp ontem continua abrindo o produto. O
+       painel fica de fora (acima), como nos subdomínios das unidades. */
+    const oficial = hostsDaRede(env)[0];
+    if (url.hostname.toLowerCase() !== oficial && redirecionamentoLigado(env)) {
+        return Response.redirect(new URL(url.pathname + url.search, "https://" + oficial).href, 301);
+    }
+
     if (caminho === "/robots.txt") {
         return new Response(
             "User-agent: *\nAllow: /\nDisallow: /painel\nDisallow: /painel.html\n" +
