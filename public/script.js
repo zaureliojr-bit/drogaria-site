@@ -925,13 +925,30 @@ function girarBanners(caixa) {
   let pausadoAte = 0;
   let sobre = false;
 
-  const atual = () => Math.round(caixa.scrollLeft / caixa.clientWidth);
+  /* Onde cada banner começa, medido no próprio banner. A conta antiga
+     (scrollLeft / largura da caixa) errava quando a faixa tinha margem
+     lateral: o banner é mais estreito que a caixa, e a cada volta o
+     anterior aparecia mais um pouco na borda. */
+  const inicio = (i) => itens[i].offsetLeft - itens[0].offsetLeft;
+  const atual = () => {
+    let melhor = 0;
+    itens.forEach((_, i) => {
+      if (Math.abs(inicio(i) - caixa.scrollLeft) < Math.abs(inicio(melhor) - caixa.scrollLeft)) melhor = i;
+    });
+    return melhor;
+  };
+  const irPara = (i, comoQuer = suave) => {
+    const alvo = (i + itens.length) % itens.length;
+    caixa.scrollTo({ left: inicio(alvo), behavior: comoQuer ? "smooth" : "auto" });
+    marcarPonto(alvo);
+  };
+  /* Quem escolheu um banner (seta, pontinho, arrasto) manda: o giro
+     espera trinta segundos antes de voltar. */
+  const escolheu = () => { pausadoAte = Date.now() + BANNER_PAUSA_APOS_TOQUE; };
 
   const avancar = () => {
     if (sobre || Date.now() < pausadoAte || document.visibilityState === "hidden") return;
-    const proximo = (atual() + 1) % itens.length;
-    caixa.scrollTo({ left: proximo * caixa.clientWidth, behavior: suave ? "smooth" : "auto" });
-    marcarPonto(proximo);
+    irPara(atual() + 1);
   };
 
   /* Pontinhos: com o giro ligado, sem eles o cliente não tem como saber
@@ -950,17 +967,73 @@ function girarBanners(caixa) {
   pontos.addEventListener("click", (ev) => {
     const alvo = [...pontos.children].indexOf(ev.target.closest(".promo-ponto"));
     if (alvo < 0) return;
-    pausadoAte = Date.now() + BANNER_PAUSA_APOS_TOQUE;
-    caixa.scrollTo({ left: alvo * caixa.clientWidth, behavior: suave ? "smooth" : "auto" });
-    marcarPonto(alvo);
+    escolheu();
+    irPara(alvo);
   });
+
+  /* SETAS para pular o banner, dos dois lados. A faixa ganha uma moldura
+     só para as setas ficarem por cima dela, no meio da altura. Do último
+     a seta "próximo" volta ao primeiro, como o giro. */
+  const moldura = document.createElement("div");
+  moldura.className = "promos-moldura";
+  caixa.before(moldura);
+  moldura.appendChild(caixa);
+  moldura.insertAdjacentHTML("beforeend",
+    `<button type="button" class="promos-seta promos-seta-ant" aria-label="Banner anterior">
+       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 5 8 12 15 19"/></svg>
+     </button>
+     <button type="button" class="promos-seta promos-seta-prox" aria-label="Próximo banner">
+       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 5 16 12 9 19"/></svg>
+     </button>`);
+  moldura.querySelector(".promos-seta-ant").addEventListener("click", () => { escolheu(); irPara(atual() - 1); });
+  moldura.querySelector(".promos-seta-prox").addEventListener("click", () => { escolheu(); irPara(atual() + 1); });
+
+  /* ARRASTAR COM O MOUSE. No celular o dedo já rola a faixa de lado; no
+     computador o mouse não rolava, e o banner parecia uma imagem
+     parada. Durante o arrasto o encaixe sai (senão ele briga com o
+     mouse) e, ao soltar, o banner mais próximo encaixa. Arrastou de
+     verdade, o clique que vem junto não abre o link do banner. */
+  let arrasto = null;
+  caixa.addEventListener("pointerdown", (ev) => {
+    if (ev.pointerType !== "mouse" || ev.button !== 0) return;
+    arrasto = { x: ev.clientX, esquerda: caixa.scrollLeft, de: atual(), mexeu: false };
+  });
+  window.addEventListener("pointermove", (ev) => {
+    if (!arrasto) return;
+    const dx = ev.clientX - arrasto.x;
+    if (!arrasto.mexeu && Math.abs(dx) < 6) return;
+    if (!arrasto.mexeu) {
+      arrasto.mexeu = true;
+      caixa.classList.add("promos-arrastando");
+    }
+    caixa.scrollLeft = arrasto.esquerda - dx;
+  });
+  window.addEventListener("pointerup", () => {
+    if (!arrasto) return;
+    const { mexeu, de } = arrasto;
+    const dx = caixa.scrollLeft - arrasto.esquerda;
+    arrasto = null;
+    if (!mexeu) return;
+    caixa.classList.remove("promos-arrastando");
+    escolheu();
+    /* Um puxão curto já vira a página: quem arrasta 60px quer o
+       próximo, não voltar para o mesmo. */
+    const alvo = Math.abs(dx) > 60 ? de + Math.sign(dx) : atual();
+    irPara(Math.max(0, Math.min(alvo, itens.length - 1)));
+    /* O clique sai logo depois do soltar; o bloqueio vive só até ali,
+       para não engolir um clique de verdade mais tarde. */
+    const engolir = (e) => { e.preventDefault(); e.stopPropagation(); };
+    caixa.addEventListener("click", engolir, { capture: true });
+    setTimeout(() => caixa.removeEventListener("click", engolir, { capture: true }), 0);
+  });
+  caixa.addEventListener("dragstart", (ev) => ev.preventDefault());
 
   caixa.addEventListener("scroll", () => marcarPonto(atual()), { passive: true });
 
-  ["pointerenter", "focusin"].forEach(e => caixa.addEventListener(e, () => { sobre = true; }));
-  ["pointerleave", "focusout"].forEach(e => caixa.addEventListener(e, () => { sobre = false; }));
+  ["pointerenter", "focusin"].forEach(e => moldura.addEventListener(e, () => { sobre = true; }));
+  ["pointerleave", "focusout"].forEach(e => moldura.addEventListener(e, () => { sobre = false; }));
   ["touchstart", "wheel"].forEach(e =>
-    caixa.addEventListener(e, () => { pausadoAte = Date.now() + BANNER_PAUSA_APOS_TOQUE; }, { passive: true }));
+    caixa.addEventListener(e, escolheu, { passive: true }));
 
   const ligar = () => { if (!timer) timer = setInterval(avancar, BANNER_SEGUNDOS * 1000); };
   const desligar = () => { if (timer) { clearInterval(timer); timer = null; } };

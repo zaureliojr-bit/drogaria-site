@@ -264,11 +264,25 @@
 
 /* Os banners do painel descem para baixo do menu, dentro da largura
    da página. */
-.vitrine-loja .vitrine-campanha .promos {
+.vitrine-loja .vitrine-campanha {
+  width: calc(100% - 2 * var(--vitrine-margem));
   max-width: var(--vitrine-largura);
-  margin: 18px auto 0;
-  padding: 0 var(--vitrine-margem);
+  margin: 0 auto;
 }
+
+.vitrine-loja .vitrine-campanha:has(#promos:not([hidden])) { margin-top: 18px; }
+
+/* A margem lateral é da caixa de fora: dentro, cada banner ocupa a
+   largura inteira, e o encaixe para exatamente nele — sem o pedaço do
+   banner vizinho aparecendo na borda. */
+.vitrine-loja .vitrine-campanha .promos {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  scroll-padding-inline: 0;
+}
+
+.vitrine-loja .vitrine-campanha .promos-pontos { margin: 10px 0 0; }
 
 /* ---------- categorias, logo abaixo da capa ---------- */
 
