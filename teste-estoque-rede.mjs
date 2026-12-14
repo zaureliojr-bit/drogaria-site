@@ -6,7 +6,11 @@
      2. a mensagem do pedido diz à equipe de onde buscar o item que a
         unidade que atende não tem — e não diz nada quando ela tem;
      3. fora do site único (o site de cada farmácia) nada muda;
-     4. arquivo de estoque velho (mais de um dia) é ignorado.
+     4. arquivo de estoque velho (mais de um dia) é ignorado;
+     5. o preço é o MAIOR da rede (aplicarPrecoDaRede): produto mais caro
+        em outra unidade sai pelo preço dela, com o "de/por" dela;
+        produto mais caro na principal fica como está; fora do site
+        único, o preço do catálogo.
 
    Usa o catálogo de verdade (CATALOGO=produtos.json do repositório
    Produtos) e o dados/estoque-rede.json gerado por
@@ -43,6 +47,18 @@ const naPrincipal = new Map(catalogo.map((p) => [String(p.ean), p]));
 const [eanResgatado, qtds] = Object.entries(ESTOQUE.estoque)
     .find(([ean, q]) => q[0] === 0 && q[1] > 0 && q[2] > 0 && naPrincipal.has(ean)
         && Number(naPrincipal.get(ean).estoque) === 0);
+/* Preço: um produto mais caro em outra unidade (sem promoção em lugar
+   nenhum) e um mais caro na própria principal. */
+const cobrado = ([v, pr]) => (pr > 0 && pr < v ? pr : v);
+const precosRede = Object.entries(ESTOQUE.precos || {}).filter(([ean]) => naPrincipal.has(ean));
+const [eanMaisCaroFora, paresFora] = precosRede.find(([, ps]) =>
+    ps.every((par) => !par || !(par[1] > 0 && par[1] < par[0]))
+    && Math.max(...ps.slice(1).filter(Boolean).map(cobrado)) > cobrado(ps[0]) + 1);
+const maiorFora = Math.max(...paresFora.filter(Boolean).map(cobrado));
+const [eanMaisCaroNaPrincipal, paresPrincipal] = precosRede.find(([, ps]) =>
+    Math.max(...ps.slice(1).filter(Boolean).map(cobrado)) < cobrado(ps[0]));
+console.log(`preço de prova: ${eanMaisCaroFora} ${JSON.stringify(paresFora)}; ${eanMaisCaroNaPrincipal} ${JSON.stringify(paresPrincipal)}`);
+
 console.log(`produto de prova: ${eanResgatado} ${naPrincipal.get(eanResgatado).descricao} ${JSON.stringify(qtds)}`);
 
 const navegador = await chromium.launch({ args: [`--host-resolver-rules=MAP ${REDE} 127.0.0.1`] });
@@ -76,7 +92,8 @@ async function abrir(origem, estoque = ESTOQUE, preparar = null) {
 
 const ler = (pagina, ean) => pagina.evaluate((ean) => {
     const p = produtos.find((x) => String(x.ean) === ean);
-    return p && { estoque: p.estoque, temEstoque: p.temEstoque, por: p.estoquePorUnidade || null };
+    return p && { estoque: p.estoque, temEstoque: p.temEstoque, por: p.estoquePorUnidade || null,
+        preco: p.preco, de: p.precoOriginal, emOferta: p.emOferta };
 }, ean);
 
 console.log("\n1. site único");
@@ -104,6 +121,34 @@ console.log("\n1. site único");
         return p ? ondeBuscarNaRede({ ean: p.ean, qtd: 1 }) : "sem produto";
     });
     conferir("produto que só a principal tem: sem aviso", semMudanca === "", semMudanca);
+
+    const caro = await ler(pagina, eanMaisCaroFora);
+    conferir("mais caro em outra unidade: sai pelo maior preço da rede",
+        caro && caro.preco === maiorFora && caro.de === maiorFora && caro.emOferta === false, JSON.stringify(caro));
+    const principal = await ler(pagina, eanMaisCaroNaPrincipal);
+    conferir("mais caro na principal: fica o preço dela",
+        principal && principal.preco === cobrado(paresPrincipal[0]), JSON.stringify(principal));
+
+    /* De/por da mesma unidade: a principal em promoção, a outra mais cara
+       sem promoção → vale a outra, sem "de/por". E o contrário: a outra
+       com promoção, mais cara que a principal → o "de/por" dela. */
+    const montado = await pagina.evaluate(() => {
+        const base = (venda, promo) => ({ ean: "1", precoOriginal: venda, preco: promo || venda,
+            emOferta: !!promo, desconto: 0 });
+        const a = base(37.99, 6.99), b = base(10, 0), c = base(19.99, 0);
+        aplicarPrecoDaRede([a], { "1": [[37.99, 6.99], null, [37.99, 0]] });
+        aplicarPrecoDaRede([b], { "1": [[10, 0], [30, 15], null] });
+        aplicarPrecoDaRede([c], { "1": [[19.99, 0], [6.70, 0], [6.70, 0]] });
+        /* idempotente: aplicar de novo não sobe nada */
+        aplicarPrecoDaRede([b], { "1": [[10, 0], [30, 15], null] });
+        return { a: [a.preco, a.precoOriginal, a.emOferta], b: [b.preco, b.precoOriginal, b.emOferta, b.desconto],
+            c: [c.preco, c.emOferta] };
+    });
+    conferir("promoção só na principal perde para o preço cheio da outra",
+        JSON.stringify(montado.a) === "[37.99,37.99,false]", JSON.stringify(montado.a));
+    conferir("outra unidade mais cara em promoção: de/por dela",
+        JSON.stringify(montado.b) === "[15,30,true,50]", JSON.stringify(montado.b));
+    conferir("as outras mais baratas: nada muda", JSON.stringify(montado.c) === "[19.99,false]", JSON.stringify(montado.c));
     await contexto.close();
 }
 
@@ -113,6 +158,9 @@ console.log("\n2. fora do site único");
     const p = await ler(pagina, eanResgatado);
     conferir("site da farmácia continua com o estoque dela (esgotado)",
         p && p.temEstoque === false && p.por === null, JSON.stringify(p));
+    const caro = await ler(pagina, eanMaisCaroFora);
+    conferir("e o preço do catálogo dela",
+        caro && caro.preco === cobrado(paresFora[0]), JSON.stringify(caro));
     await contexto.close();
 }
 

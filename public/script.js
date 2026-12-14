@@ -1511,6 +1511,8 @@ async function aplicarEstoqueDaRede(lista) {
 
   ESTOQUE_REDE = dados;
 
+  aplicarPrecoDaRede(lista, dados.precos);
+
   for (const p of lista) {
     const q = dados.estoque[String(p.ean || "").replace(/\D/g, "")];
     if (!Array.isArray(q) || p.encomenda) continue;
@@ -1527,6 +1529,53 @@ async function aplicarEstoqueDaRede(lista) {
     p.estoquePorUnidade = porUnidade;
     p.estoque = total;
     p.temEstoque = temEstoqueDe(total);
+  }
+}
+
+/* PREÇO DA REDE: o maior das três unidades.
+
+   O preço devia ser o mesmo nas três, mas o cadastro diverge: a
+   Oliveira com R$ 6,70 o que a Prudente vende a R$ 19,99 (abaixo do
+   custo de R$ 12,79), ou R$ 0,01 num item de R$ 39,99. Como o catálogo
+   do site é o da Oliveira, o erro dela ia direto para o cliente — e a
+   unidade que atende, se não for a Oliveira, entregava no prejuízo.
+
+   Regra: vale o MAIOR preço cobrado na rede (a promoção do Farmax conta
+   como o preço daquela unidade), com o "de/por" da mesma unidade, para
+   o desconto mostrado ser o que ela pratica de fato. As promoções do
+   painel do site vêm depois (aplicarPromocoesDoPainel) e continuam
+   valendo: essas são decisão da loja, não divergência de cadastro.
+
+   A principal vem do catálogo (mais novo que o arquivo); as outras, do
+   arquivo. Idempotente: guarda o preço do catálogo em _precoCatalogo e
+   sempre parte dele. */
+function aplicarPrecoDaRede(lista, precos) {
+  if (!precos || typeof precos !== "object") return;
+  const cobrado = (venda, promo) => (promo > 0 && promo < venda ? promo : venda);
+
+  for (const p of lista) {
+    const pares = precos[String(p.ean || "").replace(/\D/g, "")];
+    if (!Array.isArray(pares)) continue;
+
+    if (!p._precoCatalogo) {
+      p._precoCatalogo = { venda: p.precoOriginal, promo: p.emOferta ? p.preco : 0 };
+    }
+    let venda = Number(p._precoCatalogo.venda) || 0;
+    let promo = Number(p._precoCatalogo.promo) || 0;
+
+    pares.slice(1).forEach((par) => {
+      if (!Array.isArray(par)) return;
+      const v = Number(par[0]) || 0;
+      const pr = Number(par[1]) || 0;
+      if (v > 0 && cobrado(v, pr) > cobrado(venda, promo)) { venda = v; promo = pr; }
+    });
+
+    const emOferta = promo > 0 && promo < venda;
+    p.precoOriginal = venda;
+    p.preco = emOferta ? promo : venda;
+    p.emOferta = emOferta;
+    p.desconto = emOferta ? descontoPercent(venda, promo) : 0;
+    p.descontoSuspeito = emOferta && p.desconto >= DESCONTO_IMPLAUSIVEL;
   }
 }
 
