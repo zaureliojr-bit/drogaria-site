@@ -1,0 +1,555 @@
+/* =====================================================================
+   A CAPA DA VITRINE
+   =====================================================================
+
+   Cabeçalho com a busca larga no meio, banner de ponta a ponta na cor
+   da marca, menu com ícones logo abaixo dele e cartões de produto mais
+   limpos, com o nome centralizado.
+
+   Fica num arquivo próprio, carregado por último e só na home: as
+   outras páginas (produto, carrinho, encarte) continuam com o
+   cabeçalho que já tinham, e tudo aqui é desfeito apagando uma linha
+   do index.html.
+
+   O CABEÇALHO TEM DOIS ESTADOS. No alto da home ele é da cor do banner
+   e os dois leem como uma capa só; rolou, ele fica branco e com sombra
+   (a classe topo-rolou vem do topo.js). Fora da vitrine — busca,
+   categoria, ofertas — não há banner embaixo dele, e ele é sempre
+   branco.
+   ===================================================================== */
+
+/* ---------- cabeçalho ---------- */
+
+.vitrine-loja .header {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  height: auto;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "marca busca whats carrinho";
+  align-items: center;
+  gap: 10px 18px;
+  padding: 12px var(--vitrine-margem);
+  background: #fff;
+  border-bottom: 1px solid var(--linha);
+  box-shadow: none;
+  transition: background-color .25s ease, box-shadow .25s ease, border-color .25s ease;
+}
+
+.vitrine-loja.topo-rolou .header {
+  border-bottom-color: transparent;
+  box-shadow: 0 6px 22px rgba(20, 23, 60, .10);
+}
+
+.vitrine-loja .header-left { grid-area: marca; }
+.vitrine-loja .header-faixa { grid-area: whats; flex: none; }
+.vitrine-loja .header-carrinho { grid-area: carrinho; }
+
+/* A busca mora dentro do cabeçalho. As regras antigas a tratavam como
+   barra própria, grudada logo abaixo dele — aqui ela é só o miolo. */
+.vitrine-loja .header .busca-container {
+  grid-area: busca;
+  position: static;
+  height: auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  z-index: auto;
+}
+
+.vitrine-loja .header .busca-wrapper input {
+  height: 46px;
+  padding-left: 44px;
+  border: 1px solid #e3e5ef;
+  border-radius: 999px;
+  background: #f5f6fb;
+  font-size: 14px;
+}
+
+.vitrine-loja .header .busca-wrapper input:focus {
+  background: #fff;
+  border-color: var(--marca);
+}
+
+.vitrine-loja .header .busca-icon {
+  left: 17px;
+}
+
+.vitrine-loja .header .btn-buscar {
+  height: 46px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+/* WhatsApp e carrinho em botões redondos, como ícones de aplicativo. O
+   texto "Pedido rápido" sai da tela e fica no aria-label. */
+.vitrine-loja .header-whats {
+  width: 46px;
+  height: 46px;
+  min-width: 0;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--marca-xclara);
+  color: var(--marca-escura);
+  box-shadow: none;
+}
+
+.vitrine-loja .header-whats .ic { width: 20px; height: 20px; }
+.vitrine-loja .header-whats-texto { display: none; }
+
+.vitrine-loja .header-carrinho {
+  height: 46px;
+  padding: 0 16px 0 6px;
+  gap: 8px;
+  border-radius: 999px;
+}
+
+/* O ícone do carrinho num círculo escuro dentro da pílula amarela. */
+.vitrine-loja .header-carrinho > .ic {
+  box-sizing: content-box;
+  padding: 9px;
+  border-radius: 50%;
+  background: var(--sobre-destaque);
+  color: var(--destaque);
+}
+
+/* No alto da home: o cabeçalho na cor do banner. */
+.vitrine-loja:not(.topo-rolou):has(#apresentacaoVitrine:not([hidden])) .header {
+  background: var(--marca-escura);
+  border-bottom-color: transparent;
+}
+
+.vitrine-loja:not(.topo-rolou):has(#apresentacaoVitrine:not([hidden])) .header .busca-wrapper input {
+  border-color: transparent;
+  background: #fff;
+}
+
+.vitrine-loja:not(.topo-rolou):has(#apresentacaoVitrine:not([hidden])) .header .btn-buscar {
+  background: var(--destaque);
+  color: var(--sobre-destaque);
+}
+
+.vitrine-loja:not(.topo-rolou):has(#apresentacaoVitrine:not([hidden])) .header-whats {
+  background: rgba(255, 255, 255, .14);
+  color: #fff;
+}
+
+.vitrine-loja:not(.topo-rolou):has(#apresentacaoVitrine:not([hidden])) .titulo .status-aberto { color: #93e0a6; }
+.vitrine-loja:not(.topo-rolou):has(#apresentacaoVitrine:not([hidden])) .titulo .status-fechado { color: #ffb4a8; }
+
+/* ---------- banner largo ---------- */
+
+.vitrine-loja .vitrine-abertura,
+.vitrine-loja .vitrine-abertura:has(#promos:not([hidden])) {
+  display: block;
+  margin: 0;
+}
+
+.vitrine-loja .vitrine-apresentacao,
+.vitrine-loja .vitrine-abertura:has(#promos:not([hidden])) .vitrine-apresentacao {
+  margin: 0;
+  min-height: clamp(240px, 22vw, 320px);
+  padding: clamp(30px, 3.4vw, 48px) var(--vitrine-margem) clamp(74px, 6vw, 92px);
+  border-radius: 0;
+  background:
+    radial-gradient(circle at 82% 30%, rgba(252, 240, 0, .16) 0, transparent 26%),
+    radial-gradient(circle at 96% 92%, rgba(120, 150, 255, .30) 0, transparent 34%),
+    linear-gradient(180deg, var(--marca-escura) 0%, var(--marca) 100%);
+}
+
+.vitrine-sobretitulo {
+  margin: 0 0 8px;
+  color: var(--destaque);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.vitrine-loja .vitrine-apresentacao h2 {
+  max-width: 16ch;
+  font-size: clamp(2rem, 4vw, 3.6rem);
+}
+
+.vitrine-subtitulo {
+  max-width: 46ch;
+  margin: 14px 0 0;
+  color: rgba(255, 255, 255, .86);
+  font-size: clamp(14px, 1.3vw, 17px);
+  line-height: 1.5;
+}
+
+.vitrine-loja .vitrine-acoes { margin-top: 22px; }
+
+.vitrine-loja .vitrine-acoes a {
+  min-height: 48px;
+  font-size: 14.5px;
+}
+
+.vitrine-loja .vitrine-whats {
+  padding-inline: 20px;
+  border-radius: 999px;
+}
+
+.vitrine-loja .vitrine-ilustracao,
+.vitrine-loja .vitrine-abertura:has(#promos:not([hidden])) .vitrine-ilustracao {
+  width: clamp(170px, 22vw, 300px);
+}
+
+.vitrine-loja .vitrine-ilustracao-cruz {
+  width: clamp(110px, 11vw, 150px);
+  border-radius: 32px;
+}
+
+/* ---------- menu com ícones ---------- */
+
+.menu-icones {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  max-width: var(--vitrine-largura);
+  margin: -54px auto 0;
+  width: calc(100% - 2 * var(--vitrine-margem));
+  padding: 16px 10px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 14px 34px rgba(20, 23, 80, .13);
+}
+
+.menu-icone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 2px;
+  border-radius: 14px;
+  color: var(--tinta);
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+}
+
+.menu-icone-bola {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--marca-xclara);
+  color: var(--marca);
+  transition: background .18s ease, color .18s ease, transform .18s ease;
+}
+
+.menu-icone:hover .menu-icone-bola,
+.menu-icone[aria-current="page"] .menu-icone-bola {
+  background: var(--marca);
+  color: #fff;
+}
+
+.menu-icone:hover .menu-icone-bola { transform: translateY(-2px); }
+
+.menu-icone:focus-visible {
+  outline: 3px solid var(--marca);
+  outline-offset: 2px;
+}
+
+/* Os banners do painel descem para baixo do menu, dentro da largura
+   da página. */
+.vitrine-loja .vitrine-campanha .promos {
+  max-width: var(--vitrine-largura);
+  margin: 18px auto 0;
+  padding: 0 var(--vitrine-margem);
+}
+
+/* ---------- categorias, logo abaixo da capa ---------- */
+
+.vitrine-loja .filtros-wrap {
+  margin-top: 18px;
+  background: #fff;
+  border-top: 1px solid var(--linha);
+  border-bottom: 1px solid var(--linha);
+}
+
+.vitrine-loja .filtros :is(button, a) {
+  color: var(--marca-escura);
+  font-weight: 700;
+}
+
+.vitrine-loja .filtros :is(button, a):hover {
+  background: var(--marca-xclara);
+  color: var(--marca-escura);
+}
+
+.vitrine-loja .filtros :is(button, a).ativo {
+  background: transparent;
+  color: var(--marca);
+  box-shadow: inset 0 -3px var(--marca);
+}
+
+.vitrine-loja .filtros-barra { background: var(--linha); }
+.vitrine-loja .filtros-barra .filtros-thumb { background: var(--marca); }
+
+/* Sem a capa (busca, categoria, ofertas) as categorias encostam no
+   cabeçalho, como antes. */
+.vitrine-loja #apresentacaoVitrine[hidden] ~ .filtros-wrap { margin-top: 0; border-top: 0; }
+
+/* Filtro, entrega e unidade numa linha só no computador: recado à
+   esquerda, selo da unidade no meio, botão do filtro à direita. */
+.vitrine-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+  max-width: var(--vitrine-largura);
+  margin: 12px auto 0;
+  width: calc(100% - 2 * var(--vitrine-margem));
+}
+
+.vitrine-info:has(> .abrir-filtros-avancados[hidden]) { margin-top: 0; }
+
+.vitrine-loja .vitrine-info .recado-loja {
+  flex: 1 1 360px;
+  margin: 0;
+  padding: 4px 0;
+}
+
+.vitrine-info .rede-selo {
+  order: 2;
+  margin: 0;
+  padding: 0;
+}
+
+.vitrine-loja .vitrine-info .abrir-filtros-avancados {
+  order: 3;
+  margin: 0;
+  border-radius: 999px;
+}
+
+/* ---------- cartões ---------- */
+
+.vitrine-loja .card,
+.vitrine-loja .card-mini {
+  text-align: center;
+  border: 1px solid #eceef5;
+  border-radius: 18px;
+  box-shadow: none;
+}
+
+.vitrine-loja .card:hover,
+.vitrine-loja .card-mini:hover {
+  border-color: #dfe3f3;
+  box-shadow: 0 12px 28px rgba(20, 23, 80, .10);
+}
+
+.vitrine-loja .card-mini {
+  flex-basis: 178px;
+  padding: 0 12px 12px;
+}
+
+.vitrine-loja .card-mini .faixa { margin: 0 -12px; }
+
+.vitrine-loja .card-mini .produto-foto { padding: 9%; }
+.vitrine-loja .card .produto-foto { padding: 8%; }
+
+.vitrine-loja .produto-nome-link {
+  text-align: center;
+  font-weight: 600;
+}
+
+.vitrine-loja .card-mini .produto-nome-link { font-size: 13px; }
+
+.vitrine-loja .card-preco {
+  border-top: 0;
+  padding-top: 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.vitrine-loja .card-preco .preco-linha-de { justify-content: center; }
+.vitrine-loja .card-mini .preco { font-size: 15.5px; }
+
+.vitrine-loja .card .btn-add,
+.vitrine-loja .card-mini .btn-add {
+  border-radius: 999px;
+}
+
+.vitrine-loja .card-mini .btn-add { min-height: 38px; font-size: 12.5px; }
+
+/* ---------- quem somos ---------- */
+
+.quem-somos {
+  margin: 28px var(--vitrine-margem) 0;
+  scroll-margin-top: 110px;
+}
+
+.quem-somos-miolo {
+  max-width: var(--vitrine-largura);
+  margin: 0 auto;
+  padding: clamp(20px, 3vw, 34px);
+  border-radius: 20px;
+  background: var(--marca-xclara);
+  color: var(--tinta);
+}
+
+.quem-somos h2 {
+  margin: 0 0 8px;
+  color: var(--marca-escura);
+  font-size: clamp(18px, 2vw, 24px);
+}
+
+.quem-somos p {
+  max-width: 62ch;
+  margin: 0 0 16px;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+.quem-somos-whats {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--marca);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.quem-somos-whats:hover { background: var(--marca-escura); }
+
+/* ---------- a folha de categorias também no computador ----------
+
+   No celular ela sobe do rodapé, pela barra de abas. No computador,
+   aberta pelo menu com ícones, ela aparece como um painel no meio da
+   tela. */
+@media (min-width: 640px) {
+  .cat-folha {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+  }
+
+  .cat-folha .cat-painel {
+    top: 50%;
+    bottom: auto;
+    left: 50%;
+    right: auto;
+    width: min(440px, calc(100% - 32px));
+    max-height: min(640px, 80vh);
+    padding-bottom: 8px;
+    border-radius: 18px;
+    transform: translate(-50%, -50%);
+    animation: none;
+  }
+
+  .cat-folha .cat-ic {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin-right: 13px;
+    color: var(--marca);
+  }
+}
+
+/* ---------- celular ---------- */
+
+@media (max-width: 639px) {
+  .vitrine-loja .header {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "marca whats carrinho"
+      "busca busca busca";
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .vitrine-loja .header .busca-wrapper input,
+  .vitrine-loja .header .btn-buscar { height: 42px; }
+
+  .vitrine-loja .header .btn-buscar { padding: 0 16px; }
+
+  .vitrine-loja .header-whats { width: 40px; height: 40px; }
+
+  .vitrine-loja .header-carrinho {
+    height: 40px;
+    padding: 0 12px 0 4px;
+    gap: 6px;
+  }
+
+  .vitrine-loja .header-carrinho > .ic { padding: 7px; }
+
+  .vitrine-loja .vitrine-apresentacao,
+  .vitrine-loja .vitrine-abertura:has(#promos:not([hidden])) .vitrine-apresentacao {
+    min-height: 0;
+    padding: 14px 16px 38px;
+  }
+
+  .vitrine-sobretitulo,
+  .vitrine-subtitulo { display: none; }
+
+  .vitrine-loja .vitrine-apresentacao h2 {
+    max-width: none;
+    font-size: 23px;
+  }
+
+  .vitrine-loja .vitrine-acoes { margin-top: 12px; }
+  .vitrine-loja .vitrine-acoes a { min-height: 42px; font-size: 13.5px; }
+
+  .menu-icones {
+    margin-top: -30px;
+    padding: 10px 4px;
+    border-radius: 16px;
+    gap: 0;
+  }
+
+  .menu-icone {
+    gap: 5px;
+    padding: 2px 0;
+    font-size: 10.5px;
+    letter-spacing: -.02em;
+    white-space: nowrap;
+  }
+
+  /* "Início" sai no celular: a barra de abas do rodapé já tem, e com
+     cinco itens os rótulos cabem inteiros. */
+  .menu-icones { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .menu-icone[href="/"]:not([data-acao]):not([data-abrir]) { display: none; }
+
+  .menu-icone-bola { width: 40px; height: 40px; }
+  .menu-icone-bola .ic { width: 19px; height: 19px; }
+
+  .vitrine-loja .filtros-wrap { margin-top: 12px; }
+
+  .vitrine-info { gap: 4px 12px; margin-top: 8px; }
+  .vitrine-loja .vitrine-info .recado-loja { flex-basis: 100%; }
+  .vitrine-info .rede-selo { order: 2; }
+  .vitrine-loja .vitrine-info .abrir-filtros-avancados {
+    order: 3;
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+
+  .vitrine-loja .card-mini { flex-basis: 150px; padding: 0 10px 10px; }
+  .vitrine-loja .card-mini .faixa { margin: 0 -10px; }
+  .vitrine-loja .card-mini .produto-nome-link { font-size: 12px; }
+  .vitrine-loja .card-mini .preco { font-size: 14.5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vitrine-loja .header,
+  .menu-icone-bola { transition: none; }
+}

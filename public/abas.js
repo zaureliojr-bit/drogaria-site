@@ -206,7 +206,10 @@
         if (ev.key === "Escape") fechar();
     });
 
-    barra.addEventListener("click", function (ev) {
+    /* No documento inteiro, e não só na barra: o menu com ícones da
+       home tem o mesmo botão "Categorias", e no computador (onde esta
+       barra nem aparece) é por ele que a folha abre. */
+    document.addEventListener("click", function (ev) {
         var alvo = ev.target.closest('[data-abrir="categorias"]');
         if (!alvo) return;
         /* Só impede a navegação se a folha realmente abriu. Sem
