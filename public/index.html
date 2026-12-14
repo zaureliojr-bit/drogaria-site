@@ -107,6 +107,7 @@
   <link rel="preload" as="image" href="/logo.png">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/visual-premium.css">
+  <link rel="stylesheet" href="/vitrine-capa.css">
 </head>
 
 <body class="vitrine-loja">
@@ -175,6 +176,36 @@
   </div>
 
 
+  <!-- 🔍 BUSCA — dentro do cabeçalho: no computador ela ocupa o meio
+         da linha, larga; no celular desce para a segunda linha. -->
+  <section class="busca-container" role="search">
+    <div class="busca-wrapper">
+      <svg class="busca-icon" width="15" height="15" aria-hidden="true"><use href="#ic-search"></use></svg>
+      <!-- O texto do campo é curto porque o celular corta: em 390px o
+           anterior ("Buscar por nome, marca ou laboratório") aparecia
+           como "...ou labora", e placeholder cortado lê como tela
+           quebrada. O campo continua aceitando a mesma coisa, e o
+           aria-label guarda a frase inteira para quem usa leitor de
+           tela, que não tem largura para perder. -->
+      <input
+        type="search"
+        id="busca"
+        placeholder="Buscar remédio ou marca"
+        autocomplete="off"
+        aria-label="Buscar por nome, marca ou laboratório"
+        onkeydown="if(event.key==='Enter') buscar()"
+        role="combobox" aria-expanded="false" aria-controls="sugestoes" aria-autocomplete="list"
+      >
+      <!-- 🔽 SUGESTÕES
+           Nasce vazia e só aparece com duas letras digitadas. Nome de
+           remédio é comprido e tem dosagem no meio ("Dipirona Sódica
+           500mg C/10"): quem está com dor de cabeça não quer digitar
+           tudo, quer ver a palavra e tocar nela. -->
+      <ul id="sugestoes" class="sugestoes" role="listbox" aria-label="Sugestões de busca" hidden></ul>
+    </div>
+    <button onclick="buscar()" class="btn-buscar">Buscar</button>
+  </section>
+
   <div class="header-faixa">
     <!-- Os três recados rotativos saíram daqui.
 
@@ -210,57 +241,20 @@
   </a>
 </header>
 
-<!-- 🔍 BUSCA -->
-<section class="busca-container" role="search">
-  <div class="busca-wrapper">
-    <svg class="busca-icon" width="15" height="15" aria-hidden="true"><use href="#ic-search"></use></svg>
-    <!-- O texto do campo é curto porque o celular corta: em 390px o
-         anterior ("Buscar por nome, marca ou laboratório") aparecia
-         como "...ou labora", e placeholder cortado lê como tela
-         quebrada. O campo continua aceitando a mesma coisa, e o
-         aria-label guarda a frase inteira para quem usa leitor de
-         tela, que não tem largura para perder. -->
-    <input
-      type="search"
-      id="busca"
-      placeholder="Buscar remédio ou marca"
-      autocomplete="off"
-      aria-label="Buscar por nome, marca ou laboratório"
-      onkeydown="if(event.key==='Enter') buscar()"
-      role="combobox" aria-expanded="false" aria-controls="sugestoes" aria-autocomplete="list"
-    >
-    <!-- 🔽 SUGESTÕES
-         Nasce vazia e só aparece com duas letras digitadas. Nome de
-         remédio é comprido e tem dosagem no meio ("Dipirona Sódica
-         500mg C/10"): quem está com dor de cabeça não quer digitar
-         tudo, quer ver a palavra e tocar nela. -->
-    <ul id="sugestoes" class="sugestoes" role="listbox" aria-label="Sugestões de busca" hidden></ul>
-  </div>
-  <button onclick="buscar()" class="btn-buscar">Buscar</button>
-</section>
 
-<!-- 🎯 FILTROS -->
-<div class="filtros-wrap">
-  <nav id="filtros" class="filtros" aria-label="Categorias"></nav>
-  <!-- barra de rolagem própria: a nativa é "overlay" e só aparece durante o
-       arrasto na maioria dos celulares, então o cliente não descobre que
-       existem mais categorias para o lado -->
-  <div id="filtrosBarra" class="filtros-barra" aria-hidden="true">
-    <span id="filtrosThumb" class="filtros-thumb"></span>
-  </div>
-</div>
 
-<button type="button" id="abrirFiltrosAvancados" class="abrir-filtros-avancados" aria-controls="filtrosAvancados">Filtrar por laboratório, marca ou categoria</button>
-
-<p class="recado-loja">
-  <svg class="ic" width="16" height="16" aria-hidden="true"><use href="#ic-truck"></use></svg>
-  <span><strong>Entrega rápida</strong> <span data-loja="cidade-entrega">em São Bernardo do Campo</span></span>
-</p>
-
+<!-- 🖼️ BANNER LARGO + MENU COM ÍCONES
+     O banner vai de ponta a ponta da tela, na cor da marca, e o
+     cabeçalho em cima dele nasce da mesma cor: as duas peças leem como
+     uma só capa. Ao rolar, o cabeçalho fica branco (topo.js). Os
+     banners do painel continuam logo abaixo, dentro da largura da
+     página: eles são a campanha da semana, e a capa é a loja. -->
 <div id="apresentacaoVitrine" class="vitrine-abertura">
   <section class="vitrine-apresentacao" aria-labelledby="vitrine-titulo">
     <div class="vitrine-intro">
+      <p class="vitrine-sobretitulo" data-loja="nome">Drogaria Mais Barato</p>
       <h2 id="vitrine-titulo">Sua saúde em boas mãos</h2>
+      <p class="vitrine-subtitulo">Preço baixo todo dia, com atendimento de farmacêutico. Retire na loja ou receba em casa.</p>
       <div class="vitrine-acoes">
         <a class="vitrine-whats" data-loja="whatsapp" href="https://wa.me/5511925190101?text=Ol%C3%A1!%20Quero%20fazer%20um%20pedido%20r%C3%A1pido%20pelo%20WhatsApp." target="_blank" rel="noopener">
           <svg class="ic" width="17" height="17" aria-hidden="true"><use href="#ic-whats"></use></svg>
@@ -277,9 +271,63 @@
       <svg class="ic" width="46" height="46"><use href="#ic-fam-remedio"></use></svg>
     </div>
   </section>
+
+  <!-- Os seis destinos da loja, com ícone. Ofertas e Categorias são
+       botões que agem aqui mesmo (o script.js e o abas.js atendem);
+       os outros são links de verdade, que abrem em outra aba e
+       funcionam sem JavaScript. -->
+  <nav class="menu-icones" aria-label="Menu da loja">
+    <a class="menu-icone" href="/" aria-current="page">
+      <span class="menu-icone-bola"><svg class="ic" width="22" height="22" aria-hidden="true"><use href="#ic-home"></use></svg></span>
+      <span>Início</span>
+    </a>
+    <a class="menu-icone" href="/" data-acao="ofertas">
+      <span class="menu-icone-bola"><svg class="ic" width="22" height="22" aria-hidden="true"><use href="#ic-tag"></use></svg></span>
+      <span>Ofertas</span>
+    </a>
+    <a class="menu-icone" href="/encarte.html">
+      <span class="menu-icone-bola"><svg class="ic" width="22" height="22" aria-hidden="true"><use href="#ic-receita"></use></svg></span>
+      <span>Encarte</span>
+    </a>
+    <a class="menu-icone" href="/" data-abrir="categorias">
+      <span class="menu-icone-bola"><svg class="ic" width="22" height="22" aria-hidden="true"><use href="#ic-fam-cartela"></use></svg></span>
+      <span>Categorias</span>
+    </a>
+    <a class="menu-icone" href="#quem-somos">
+      <span class="menu-icone-bola"><svg class="ic" width="22" height="22" aria-hidden="true"><use href="#ic-store"></use></svg></span>
+      <span>Quem somos</span>
+    </a>
+    <a class="menu-icone" data-loja="whatsapp" href="https://wa.me/5511925190101?text=Ol%C3%A1!%20Vim%20pelo%20site%20e%20quero%20falar%20com%20a%20farm%C3%A1cia." target="_blank" rel="noopener">
+      <span class="menu-icone-bola"><svg class="ic" width="22" height="22" aria-hidden="true"><use href="#ic-whats"></use></svg></span>
+      <span>Contato</span>
+    </a>
+  </nav>
+
   <div class="vitrine-campanha">
     <section id="promos" class="promos" aria-label="Promoções e parceiros" hidden></section>
   </div>
+</div>
+
+<!-- 🎯 FILTROS -->
+<div class="filtros-wrap">
+  <nav id="filtros" class="filtros" aria-label="Categorias"></nav>
+  <!-- barra de rolagem própria: a nativa é "overlay" e só aparece durante o
+       arrasto na maioria dos celulares, então o cliente não descobre que
+       existem mais categorias para o lado -->
+  <div id="filtrosBarra" class="filtros-barra" aria-hidden="true">
+    <span id="filtrosThumb" class="filtros-thumb"></span>
+  </div>
+</div>
+
+<!-- Filtro, entrega e unidade numa faixa só, logo abaixo das categorias.
+     O selo "Atendimento" (rede.js) entra aqui dentro, depois do recado. -->
+<div class="vitrine-info">
+<button type="button" id="abrirFiltrosAvancados" class="abrir-filtros-avancados" aria-controls="filtrosAvancados">Filtrar por laboratório, marca ou categoria</button>
+
+<p class="recado-loja">
+  <svg class="ic" width="16" height="16" aria-hidden="true"><use href="#ic-truck"></use></svg>
+  <span><strong>Entrega rápida</strong> <span data-loja="cidade-entrega">em São Bernardo do Campo</span></span>
+</p>
 </div>
 
 <!-- 🔥 DESTAQUES -->
@@ -437,6 +485,21 @@
 <!-- 🔔 TOAST -->
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+<!-- 🏪 QUEM SOMOS — destino do item do menu com ícones. Curto de
+     propósito: quem clica quer saber se a farmácia existe de verdade e
+     como falar com ela; o endereço e o farmacêutico estão logo abaixo,
+     no rodapé. -->
+<section id="quem-somos" class="quem-somos" aria-labelledby="quem-somos-titulo" tabindex="-1">
+  <div class="quem-somos-miolo">
+    <h2 id="quem-somos-titulo">Quem somos</h2>
+    <p><strong data-loja="nome">Drogaria Mais Barato</strong> é farmácia de bairro: preço baixo todo dia, farmacêutico para tirar dúvidas e entrega rápida <span data-loja="cidade-entrega">em São Bernardo do Campo</span>.</p>
+    <a class="quem-somos-whats" data-loja="whatsapp" href="https://wa.me/5511925190101?text=Ol%C3%A1!%20Vim%20pelo%20site%20e%20quero%20falar%20com%20a%20farm%C3%A1cia." target="_blank" rel="noopener">
+      <svg class="ic" width="16" height="16" aria-hidden="true"><use href="#ic-whats"></use></svg>
+      Falar com a farmácia
+    </a>
+  </div>
+</section>
+
 <!-- 📄 RODAPÉ -->
 <footer class="rodape" role="contentinfo">
   <div class="rodape-container">
@@ -495,5 +558,7 @@
 <script src="/rede.js" defer></script>
 <script src="/abas.js" defer></script>
 <script src="/entrega.js" defer></script>
+<!-- O cabeçalho que fica branco ao rolar. -->
+<script src="/topo.js" defer></script>
 </body>
 </html>

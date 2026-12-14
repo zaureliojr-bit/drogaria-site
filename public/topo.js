@@ -1,0 +1,55 @@
+/* =====================================================
+   O CABEÇALHO QUE FICA BRANCO AO ROLAR
+   =====================================================
+
+   No alto da home o cabeçalho tem a cor do banner largo logo abaixo
+   dele, e os dois leem como uma capa só. Rolou a página, a capa saiu
+   de cena: o cabeçalho fica branco, com uma sombra leve, e continua
+   grudado no topo com a busca e o carrinho à mão.
+
+   Quem decide a cor é o CSS (vitrine-capa.css), pela classe que este
+   arquivo põe no <body>. Aqui só se diz se a página saiu do topo.
+   ===================================================== */
+(function () {
+    "use strict";
+
+    var corpo = document.body;
+    var rolou = null;
+
+    function conferir() {
+        var agora = window.scrollY > 8;
+        if (agora === rolou) return;
+        rolou = agora;
+        corpo.classList.toggle("topo-rolou", agora);
+    }
+
+    conferir();
+    window.addEventListener("scroll", conferir, { passive: true });
+
+    /* "Quem somos", no menu com ícones, leva ao fim da página. O pulo
+       sozinho não basta: as seções de categoria da home vão sendo
+       montadas conforme a página rola, e cada uma que entra empurra o
+       destino para baixo — o cliente parava no meio dos produtos. Por
+       um instante, a página volta a alinhar o destino sempre que ele
+       sai do lugar. */
+    document.addEventListener("click", function (ev) {
+        var link = ev.target.closest && ev.target.closest('a[href="#quem-somos"]');
+        var alvo = document.getElementById("quem-somos");
+        if (!link || !alvo) return;
+        ev.preventDefault();
+
+        /* Se a pessoa mexer na página nesse meio-tempo, ela manda. */
+        var fim = Date.now() + 2500;
+        function parar() { fim = 0; }
+        ["wheel", "touchstart", "keydown"].forEach(function (t) {
+            window.addEventListener(t, parar, { passive: true, once: true });
+        });
+        function alinhar() {
+            if (!fim) return;
+            alvo.scrollIntoView({ block: "start", behavior: "auto" });
+            if (Date.now() < fim) setTimeout(alinhar, 150);
+            else alvo.focus({ preventScroll: true });
+        }
+        alinhar();
+    });
+})();
