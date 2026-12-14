@@ -102,11 +102,24 @@ console.log("\n4. a mensagem de cada um");
         link.startsWith("https://api.whatsapp.com/send?phone=5519975172840&text="), link.slice(0, 60));
     conferir("e a mensagem vai codificada, sem quebrar o link",
         !/ /.test(link), link.slice(0, 80));
-    /* O modelo padrão tem 😊 💙 💊 🛒: eles têm de sair codificados por
-       inteiro (UTF-8 de 4 bytes), e não como "�". */
-    const comEmoji = linkWhatsApp(r, "Oi 😊 🛒");
-    conferir("emoji de 4 bytes vai inteiro no link",
-        comEmoji.endsWith("&text=Oi%20%F0%9F%98%8A%20%F0%9F%9B%92") && !/%EF%BF%BD/.test(comEmoji), comEmoji);
+    /* Emoji de quatro bytes chega como "�" pelo WhatsApp do computador:
+       os comuns viram o parecido de três bytes, os outros saem. */
+    const comEmoji = decodeURIComponent(linkWhatsApp(r, "Oi 😊 💙 💊\n🛒 Catálogo 🦄 fim").split("&text=")[1]);
+    conferir("emoji comum vira o de três bytes", comEmoji.startsWith("Oi ☺️ ♥️ ⚕️\n✅ Catálogo"), comEmoji);
+    conferir("nenhum caractere acima de U+FFFF no link",
+        ![...comEmoji].some(c => c.codePointAt(0) > 0xFFFF), comEmoji);
+    conferir("emoji desconhecido sai sem deixar espaço duplo", /Catálogo fim$/.test(comEmoji), comEmoji);
+}
+
+/* ---- 4b. mensagem do pedido (script.js) sem emoji de 4 bytes ---------- */
+console.log("\n4b. mensagem do pedido");
+{
+    const { readFileSync } = await import("node:fs");
+    const fonte = readFileSync(new URL("./public/script.js", import.meta.url), "utf8");
+    const ini = fonte.indexOf("let m = `");
+    const trecho = fonte.slice(ini, fonte.indexOf("return m;", ini));
+    const grandes = [...trecho].filter(c => c.codePointAt(0) > 0xFFFF);
+    conferir("nenhum emoji acima de U+FFFF na mensagem do pedido", ini > 0 && grandes.length === 0, grandes.join(" "));
 }
 
 /* ---- 5. nomes que o título antigo estragava ----------------------------- */

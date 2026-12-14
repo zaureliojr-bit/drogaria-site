@@ -57,7 +57,7 @@ jobs:
         env:
           SEO_LOJAS: ${{ vars.SEO_LOJAS }}
           # Site único da rede: o endereço oficial (o 1º de REDE_HOSTS).
-          SEO_REDE_HOST: ${{ vars.SEO_REDE_HOST || 'drogariamaisbaratosp.drogalink.com.br' }}
+          SEO_REDE_HOST: ${{ vars.SEO_REDE_HOST || 'drogariamaisbaratosp.com.br' }}
         run: node scripts/gerar-sitemaps-lojas.mjs
 
       - name: Publicar sitemaps individuais disponíveis

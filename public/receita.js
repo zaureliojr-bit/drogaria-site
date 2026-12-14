@@ -85,12 +85,30 @@
         "clonazepam", "rivotril", "alprazolam", "frontal", "diazepam",
         "bromazepam", "lexotan", "lorazepam", "midazolam", "dormonid",
         "zolpidem", "stilnox", "zopiclona", "flunitrazepam",
-        "clobazam", "urbanil", "frisium", "fenobarbital", "gardenal",
+        "clobazam", "urbanil", "frisium",
         "nitrazepam", "cloxazolam", "olcadil", "estazolam", "triazolam",
         "clordiazepoxido", "lormetazepam",
         /* B2 — anorexígenos */
         "sibutramina"
     ];
+
+    /* ---------------------------------------------------------------
+       Fenobarbital (Gardenal): receita branca, com retenção
+       ---------------------------------------------------------------
+
+       Por orientação da farmácia (14/12/2026): o fenobarbital é
+       dispensado com Receita de Controle Especial (a branca, em duas
+       vias) retida, e não com Notificação B. Então ele vende pelo
+       site como os controlados da lista C: entra no carrinho e o
+       pedido só sai com o cliente confirmando que manda a foto da
+       receita.
+
+       Isto vale ACIMA da marcação do catálogo, que traz o fenobarbital
+       como B1 (bloqueioPresencial) e às vezes "(B1)" no nome — por isso
+       é uma lista à parte, conferida antes do bloqueio. A exceção é a
+       tarja preta: se um cadastro vier com tarja P, o produto continua
+       fora do carrinho, que é o lado seguro de errar. */
+    const SUBSTANCIAS_RECEITA_BRANCA = ["fenobarbital", "gardenal"];
 
     function semAcento(texto) {
         return String(texto || "")
@@ -107,6 +125,11 @@
 
         return SUBSTANCIAS_AB.some(function (s) { return limpo.indexOf(s) >= 0; });
 
+    }
+
+    function nomeIndicaReceitaBranca(descricao) {
+        const limpo = semAcento(descricao);
+        return SUBSTANCIAS_RECEITA_BRANCA.some(function (s) { return limpo.indexOf(s) >= 0; });
     }
 
     /* `trava` é o interruptor da retenção. Desligado, o pedido fecha sem
@@ -126,12 +149,15 @@
         /* Tarja preta é rede de segurança: o padronizador só marca
            bloqueioPresencial quando reconhece a substância, e quando o
            cruzamento com a CMED falha um Dimorf passaria batido. */
-        const bloqueioPresencial =
+        const receitaBranca = tarja !== "P" && nomeIndicaReceitaBranca(p.descricao);
+
+        const bloqueioPresencial = !receitaBranca && (
             p.bloqueioPresencial === true ||
             tarja === "P" ||
-            nomeIndicaControlado(p.descricao);
+            nomeIndicaControlado(p.descricao));
 
         const precisaDeReceita = !bloqueioPresencial && (
+            receitaBranca ||
             p.receitaRemota === true ||
             op.familiaExigeReceita === true ||
             tarja === "V" || tarja === "R"
@@ -156,16 +182,18 @@
            anticonvulsivante junto seria despachar controlado sem
            nenhum passo de receita — o que ninguém pediu. */
         const controlado344 = !bloqueioPresencial && (
-            p.receitaRemota === true || op.categoriaControlada === true
+            receitaBranca || p.receitaRemota === true || op.categoriaControlada === true
         );
 
         return {
             bloqueioPresencial,
             precisaDeReceita,
             controlado344,
-            confirmarReceita: !bloqueioPresencial && !ehVendaLivre(tarja) && (
+            /* A receita branca retida pede a foto mesmo sem tarja no
+               cadastro: o Gardenal 50mg veio sem tarja nenhuma. */
+            confirmarReceita: !bloqueioPresencial && (receitaBranca || (!ehVendaLivre(tarja) && (
                 controlado344 || (trava && marcadoNoCatalogo)
-            )
+            )))
         };
 
     }

@@ -143,8 +143,13 @@ console.log("\n1. a primeira tela de um celular de 390px");
        produto continua DENTRO da primeira tela de um celular (844px),
        com folga, e os atalhos vêm antes dele de propósito. Se alguém
        empilhar outra coisa aqui, o teste volta a reclamar. */
-    conferir(`o primeiro produto aparece antes de 460px (era 441 antes da reforma) — ${m.primeiroProduto}px`,
-        m.primeiroProduto !== null && m.primeiroProduto < 460, String(m.primeiroProduto));
+    /* E de 460 para 520 com a capa (banner largo + menu com ícones),
+       que a loja escolheu de propósito. O cartão ainda começa no
+       primeiro terço de baixo da tela de 844: foto, nome e preço à
+       vista sem rolar. E de 520 para 580 com a saudação da rede (texto
+       do dono), que aparece inteira também no celular. */
+    conferir(`o primeiro produto aparece antes de 580px (era 441 antes da reforma) — ${m.primeiroProduto}px`,
+        m.primeiroProduto !== null && m.primeiroProduto < 580, String(m.primeiroProduto));
 
     /* Era "os atalhos de categoria vêm antes do primeiro produto".
 
@@ -224,7 +229,7 @@ console.log("\n1b. com o banner da loja publicado");
         `promos ${m.promos} / destaques ${m.destaques}`);
 
     conferir(`mesmo com o banner, o produto cabe na primeira tela — ${m.primeiroProduto}px`,
-        m.primeiroProduto !== null && m.primeiroProduto < 620,
+        m.primeiroProduto !== null && m.primeiroProduto < 720,
         String(m.primeiroProduto));
 
     await contexto.close();
@@ -239,11 +244,16 @@ console.log("\n2. no computador nada disso se aplica");
     /* Lá os 215px são 24% de uma tela de 900 e cabem: as barras
        continuam grudadas, que é o comportamento que se quer num
        monitor. O risco desta mudança era vazar para o computador. */
-    conferir("as barras continuam grudadas no computador",
-        m.grudado > 150, String(m.grudado));
+    /* Com a capa, a busca entrou no cabeçalho: o que gruda é uma
+       barra só, com busca e carrinho, em vez de três empilhadas. */
+    conferir("o cabeçalho com a busca continua grudado no computador",
+        m.grudado > 50, String(m.grudado));
 
-    conferir("e o primeiro produto continua perto do topo",
-        m.primeiroProduto !== null && m.primeiroProduto < 500, String(m.primeiroProduto));
+    /* O banner largo empurra a vitrine para baixo, e é escolha da loja.
+       O que se guarda é o produto ainda aparecer na primeira tela de
+       um monitor de 900px. */
+    conferir("e o primeiro produto aparece na primeira tela",
+        m.primeiroProduto !== null && m.primeiroProduto < 780, String(m.primeiroProduto));
 
     /* As duas medidas que estavam aqui — quantas ofertas cabiam por
        tela larga e se a fileira preenchia a caixa — eram da tira

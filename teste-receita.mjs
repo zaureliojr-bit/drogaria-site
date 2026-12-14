@@ -56,7 +56,6 @@ console.log("\n1. Portaria 344 A/B não escapa por falta de cadastro");
 
     /* Os outros três que estavam soltos no catálogo de verdade. */
     for (const nome of ["Rivotril 2mg Caixa com 30 Comprimidos",
-                        "Gardenal 50mg Caixa com 20 Comprimidos",
                         "Urbanil 10mg Caixa com 20 Comprimidos",
                         "Frisium 20mg Caixa com 20 Comprimidos"]) {
         conferir(`${nome.split(" ")[0]} sai do carrinho`,
@@ -69,6 +68,30 @@ console.log("\n1. Portaria 344 A/B não escapa por falta de cadastro");
     conferir("e nada disso depende da trava de retenção",
         decidir({ descricao: "Rivotril 2mg", tarja: null }, false).bloqueioPresencial === true
         && decidir({ descricao: "Rivotril 2mg", tarja: null }, true).bloqueioPresencial === true);
+}
+
+/* ---- 1b. fenobarbital: receita branca retida, vende pelo site ---------- */
+console.log("\n1b. fenobarbital (Gardenal)");
+{
+    /* Os cadastros de verdade do catálogo: um sem tarja, outros marcados
+       B1 pelo padronizador e com "(B1)" no nome. */
+    const casos = [
+        { descricao: "Gardenal 50mg Caixa com 20 Comprimidos", tarja: null, categoria: "ETICO CONTROLADO" },
+        { descricao: "Gardenal 100mg C/20 Comprimidos (B1)", tarja: "V", categoria: "ETICO CONTROLADO", bloqueioPresencial: true },
+        { descricao: "Fenobarbital 40mg Gts 20ml", tarja: "R", categoria: "GENER/SIMILAR S/GT", bloqueioPresencial: true }
+    ];
+    for (const c of casos) {
+        for (const trava of [false, true]) {
+            const r = decidir(c, trava);
+            conferir(`${c.descricao.split(" ").slice(0, 2).join(" ")} entra no carrinho pedindo a receita (trava ${trava ? "ligada" : "desligada"})`,
+                r.bloqueioPresencial === false && r.confirmarReceita === true && r.controlado344 === true, JSON.stringify(r));
+        }
+    }
+    const preta = decidir({ descricao: "Gardenal 100mg", tarja: "P", bloqueioPresencial: true });
+    conferir("com tarja preta no cadastro, continua fora do carrinho", preta.bloqueioPresencial === true, JSON.stringify(preta));
+    conferir("e os outros B1 continuam fora",
+        decidir({ descricao: "Rivotril 2mg Caixa com 30 Comprimidos", tarja: null }).bloqueioPresencial === true
+        && decidir({ descricao: "Urbanil 10mg (B1)", tarja: "V" }).bloqueioPresencial === true);
 }
 
 /* ---- 2. o furo chato -------------------------------------------------- */

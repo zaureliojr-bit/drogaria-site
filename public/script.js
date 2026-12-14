@@ -157,7 +157,9 @@ const SECOES_INICIAIS = 4;
 
 /* Validade do catálogo guardado no navegador (evita rebaixar 3 MB
    ao navegar entre a home e a página de produto). */
-/* v6: exigeReceita deixou de bloquear por tarja sozinha e passou a
+/* v12: fenobarbital (Gardenal) passou de bloqueio presencial a receita
+   branca retida (ver receita.js) — o cache v11 manteria o bloqueio.
+   v6: exigeReceita deixou de bloquear por tarja sozinha e passou a
    bloquear pela Portaria 344 (bloqueioPresencial/receitaRemota) — um
    cache v5 traria de volta o bloqueio antigo (e incorreto) até expirar. */
 /* ATENÇÃO: o cache guarda o produto JÁ MAPEADO, não o JSON cru. Campo
@@ -170,7 +172,7 @@ const SECOES_INICIAIS = 4;
    Sem isso, trocar de filial no mesmo navegador mostraria o catálogo da
    anterior: o cache é por aba, e a aba é a mesma. O preço errado
    apareceria com cara de certo, que é o pior jeito de errar preço. */
-const CACHE_CHAVE = "catalogo_v11_" + (API_PRODUTOS.split("/").pop() || "");
+const CACHE_CHAVE = "catalogo_v12_" + (API_PRODUTOS.split("/").pop() || "");
 const CACHE_MINUTOS = 30;
 
 /* =========================
@@ -3476,7 +3478,14 @@ const LIMITE_URL_WHATSAPP = 2000;
    "� NOVO PEDIDO", "� Entrega", "� Pix" — e "—" e "•", que são de três
    bytes, chegavam inteiros, que foi o que denunciou a causa. Indo direto
    ao destino não há redirecionamento, e o texto chega como saiu daqui.
-   No celular, o api.whatsapp.com/send abre o app do mesmo jeito. */
+   No celular, o api.whatsapp.com/send abre o app do mesmo jeito.
+
+   Só isso não bastou: pelo computador (o api.whatsapp.com abrindo o
+   WhatsApp do Windows) os emojis de quatro bytes continuaram virando
+   "�" — visto num pedido de 11/12/2026, com o "—" de novo inteiro. Por
+   isso a mensagem do pedido usa só símbolos de até três bytes (✅ ☎️
+   ➡️ ✋ ✉️ ☑️ ⚠️, todos abaixo de U+FFFF), que chegam inteiros por
+   qualquer caminho. Não volte a pôr 🛒 📞 🚚 ali. */
 function linkWhatsApp(texto, numero = WHATS_LOJA) {
   return `https://api.whatsapp.com/send?phone=${numero}&text=${encodeURIComponent(texto)}`;
 }
@@ -4443,7 +4452,7 @@ function finalizar() {
 
   const montarMensagem = (comCodigos) => {
 
-    let m = `🛒 NOVO PEDIDO — ${ref}\n\n`;
+    let m = `✅ NOVO PEDIDO — ${ref}\n\n`;
 
     carrinho.forEach(p => {
 
@@ -4503,15 +4512,15 @@ function finalizar() {
     if (desconto > 0) m += `\nDesconto (${cupomAplicado.codigo}): -${fmt(desconto)}`;
     m += `\n*TOTAL: ${fmt(totalGeral)}*\n`;
 
-    m += `\n👤 ${nome}`;
-    m += `\n📞 ${telefone}`;
-    m += `\n${tipoEntrega === "Entrega" ? "🚚 Entrega" : "🏪 Retirada na loja"}`;
-    if (enderecoTexto) m += `\n📍 ${enderecoTexto}`;
-    m += `\n💳 ${pagamento}${trocoTexto}`;
+    m += `\n☺️ ${nome}`;
+    m += `\n☎️ ${telefone}`;
+    m += `\n${tipoEntrega === "Entrega" ? "➡️ Entrega" : "✋ Retirada na loja"}`;
+    if (enderecoTexto) m += `\n✉️ ${enderecoTexto}`;
+    m += `\n☑️ ${pagamento}${trocoTexto}`;
     if (pagamento === "Pix") m += "\nPagamento via Pix; comprovante a enviar nesta conversa."
 
     if (itensControleEspecial.length) {
-      m += `\n\n📋 *Item(ns) com receita neste pedido - envie a foto da receita aqui no WhatsApp antes da entrega:*`;
+      m += `\n\n⚠️ *Item(ns) com receita neste pedido - envie a foto da receita aqui no WhatsApp antes da entrega:*`;
       itensControleEspecial.forEach(({ item }) => { m += `\n• ${item.nome}`; });
     }
 
