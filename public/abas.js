@@ -217,6 +217,37 @@
         if (abrir()) ev.preventDefault();
     });
 
+    /* ---------- o botão de voltar ao topo ----------
+
+       Redondo, no canto de baixo à direita, e só depois de a pessoa
+       ter rolado mais de uma tela: no alto da página ele não tem para
+       onde levar. Montado aqui pelo mesmo motivo da barra de abas —
+       uma cópia só, em todas as páginas. */
+    var topo = document.createElement("button");
+    topo.type = "button";
+    topo.className = "topo-flutuante";
+    topo.setAttribute("aria-label", "Voltar ao topo");
+    topo.title = "Voltar ao topo";
+    topo.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" ' +
+        'stroke="currentColor" stroke-width="2.2" stroke-linecap="round" ' +
+        'stroke-linejoin="round" aria-hidden="true"><polyline points="5 15 12 8 19 15"/></svg>';
+    document.body.appendChild(topo);
+
+    var mostrando = null;
+    function conferirTopo() {
+        var agora = window.scrollY > window.innerHeight;
+        if (agora === mostrando) return;
+        mostrando = agora;
+        topo.classList.toggle("topo-flutuante-visivel", agora);
+        topo.tabIndex = agora ? 0 : -1;
+    }
+    conferirTopo();
+    window.addEventListener("scroll", conferirTopo, { passive: true });
+
+    topo.addEventListener("click", function () {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
     /* Não há nada aqui para ler o ?familia= da folha: o script.js já
        o lê na abertura da home (a mesma rota que os links de campanha
        usam). Esta barra escreve o endereço que aquele código espera, e
