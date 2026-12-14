@@ -87,8 +87,16 @@ for (const [nome, largura, altura] of [["computador", 1440, 900], ["celular", 39
     conferir("rolou: o cabeçalho fica branco", rolado === "rgb(255, 255, 255)", rolado);
     conferir("e continua grudado no topo",
         await pagina.evaluate(() => Math.round(document.querySelector("header.header").getBoundingClientRect().top)) === 0);
-    await pagina.evaluate(() => scrollTo(0, 0));
-    await pagina.waitForTimeout(300);
+    await pagina.mouse.wheel(0, 2000);
+    await pagina.waitForTimeout(500);
+    const botaoTopo = pagina.locator(".topo-flutuante");
+    conferir("rolou mais de uma tela: aparece o botão de voltar ao topo", await botaoTopo.isVisible());
+    await botaoTopo.click();
+    await pagina.waitForFunction(() => scrollY === 0, null, { timeout: 5000 }).catch(() => {});
+    conferir("e ele leva de volta ao topo", await pagina.evaluate(() => scrollY) === 0,
+        String(await pagina.evaluate(() => scrollY)));
+    await pagina.waitForTimeout(400);
+    conferir("no topo o botão some", !(await botaoTopo.isVisible()));
 
     const card = await pagina.evaluate(() => {
         const c = document.querySelector(".mais-vendidos .card-mini");
