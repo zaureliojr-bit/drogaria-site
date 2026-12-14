@@ -157,7 +157,9 @@ const SECOES_INICIAIS = 4;
 
 /* Validade do catálogo guardado no navegador (evita rebaixar 3 MB
    ao navegar entre a home e a página de produto). */
-/* v6: exigeReceita deixou de bloquear por tarja sozinha e passou a
+/* v12: fenobarbital (Gardenal) passou de bloqueio presencial a receita
+   branca retida (ver receita.js) — o cache v11 manteria o bloqueio.
+   v6: exigeReceita deixou de bloquear por tarja sozinha e passou a
    bloquear pela Portaria 344 (bloqueioPresencial/receitaRemota) — um
    cache v5 traria de volta o bloqueio antigo (e incorreto) até expirar. */
 /* ATENÇÃO: o cache guarda o produto JÁ MAPEADO, não o JSON cru. Campo
@@ -170,7 +172,7 @@ const SECOES_INICIAIS = 4;
    Sem isso, trocar de filial no mesmo navegador mostraria o catálogo da
    anterior: o cache é por aba, e a aba é a mesma. O preço errado
    apareceria com cara de certo, que é o pior jeito de errar preço. */
-const CACHE_CHAVE = "catalogo_v11_" + (API_PRODUTOS.split("/").pop() || "");
+const CACHE_CHAVE = "catalogo_v12_" + (API_PRODUTOS.split("/").pop() || "");
 const CACHE_MINUTOS = 30;
 
 /* =========================
