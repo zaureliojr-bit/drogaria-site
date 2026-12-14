@@ -172,7 +172,7 @@ const SECOES_INICIAIS = 4;
    Sem isso, trocar de filial no mesmo navegador mostraria o catálogo da
    anterior: o cache é por aba, e a aba é a mesma. O preço errado
    apareceria com cara de certo, que é o pior jeito de errar preço. */
-const CACHE_CHAVE = "catalogo_v12_" + (API_PRODUTOS.split("/").pop() || "");
+const CACHE_CHAVE = "catalogo_v13_" + (API_PRODUTOS.split("/").pop() || "");
 const CACHE_MINUTOS = 30;
 
 /* =========================
@@ -1623,8 +1623,18 @@ function mapearProduto(p) {
   const venda = Number(String(p.precoVenda || 0).replace(",", "."));
   const promo = Number(String(p.precoPromocao || 0).replace(",", "."));
   const emOferta = promo > 0 && promo < venda;
+
+  /* O nome como o cliente lê, e a prateleira certa (nomes.js e
+     roteamento.js). O original fica guardado: é dele que sai a URL do
+     produto, e a busca procura nos dois. */
+  const nomeOriginal = p.nome || p.descricao;
+  const nome = typeof Nomes !== "undefined" ? Nomes.normalizar(nomeOriginal) : nomeOriginal;
+  const categoria = typeof Roteamento !== "undefined"
+    ? Roteamento.categoriaDaVitrine(p.categoria, nome)
+    : p.categoria;
+
   const familia = familiaMandadaPelaLoja(p.categoria, p.subcategoria)
-    || familiaDe(p.categoria);
+    || familiaDe(categoria);
   // O padronizador passou a gravar a tarja no próprio produtos.json. Quando
   // ela vem de lá, o tarjas.json não é consultado — e assim que todo o
   // catálogo estiver exportado com o campo, aquele arquivo pode ser apagado.
@@ -1666,10 +1676,13 @@ function mapearProduto(p) {
     tarjaNome: TARJA_ROTULO[tarja] || "",
     codigo: p.codigo,
     ean: p.ean,
-    nome: p.nome || p.descricao,
+    nome,
+    nomeOriginal,
     marca: p.marca || "",
     laboratorio: p.laboratorio || "",
-    categoria: p.categoria || "",
+    /* A categoria já roteada: dentro de "Cabelo", o subfiltro passa a
+       dizer "Shampoo" e "Condicionador" em vez de "Perfumaria". */
+    categoria: categoria || "",
     // Filtro dentro da família (ver subfiltros) - só quem a Lista da
     // distribuidora trouxer tem; o resto do catálogo fica sem.
     subcategoria: p.subcategoria || "",
@@ -1833,6 +1846,10 @@ async function carregar() {
       // esta resposta produto a produto
       catalogoMarcaConfirmarReceita = crus.some(p => p.confirmarReceita === true);
 
+      /* O vocabulário para consertar letra quebrada sai do catálogo
+         inteiro (ver nomes.js), então vem antes do primeiro nome. */
+      if (typeof Nomes !== "undefined") Nomes.prepararVocabulario(crus.map(p => p.nome || p.descricao));
+
       lista = crus.map(mapearProduto);
 
       gravarCache(lista);
@@ -1988,15 +2005,23 @@ function escolherDestaques(quantos = 12) {
      real é esmalte, com oito. A fileira acabaria de novo cheia de
      esmalte, só que depois de uma primeira volta bonita. Nove produtos
      variados valem mais que doze com um terço da mesma coisa. */
+  /* Perfumaria e beleza são o forte da rede: entram primeiro em cada
+     volta e podem ter uma vaga a mais. */
+  const DESTAQUE = ["perfumaria", "beleza", "cabelo", "pele"];
   const MAX_POR_FAMILIA = 2;
+  const tetoDe = (fam) => DESTAQUE.includes(fam) ? MAX_POR_FAMILIA + 1 : MAX_POR_FAMILIA;
+  const posicao = (fam) => { const i = DESTAQUE.indexOf(fam); return i < 0 ? DESTAQUE.length : i; };
 
-  const filas = [...baldes.values()];
+  const filas = [...baldes.entries()]
+    .sort((a, b) => posicao(a[0]) - posicao(b[0]))
+    .map(([fam, fila]) => ({ fila, teto: tetoDe(fam) }));
   let rodada = 0;
   while (escolhidos.length < quantos
-         && rodada < MAX_POR_FAMILIA
-         && filas.some(f => f.length > rodada)) {
-    for (const fila of filas) {
+         && rodada < MAX_POR_FAMILIA + 1
+         && filas.some(f => f.fila.length > rodada && f.teto > rodada)) {
+    for (const { fila, teto } of filas) {
       if (escolhidos.length >= quantos) break;
+      if (rodada >= teto) continue;
       const p = fila[rodada];
       if (!p || jaEscolhido.has(p.codigo)) continue;
       escolhidos.push(p);
@@ -3079,7 +3104,9 @@ function urlProduto(p) {
   const loja = (typeof LOJA !== "undefined" && LOJA && LOJA.slug) || "mais-barato";
 
   if (ean.length >= 8) {
-    const slug = slugificar(p.nome);
+    /* Do nome ORIGINAL do cadastro: arrumar o nome para mostrar não
+       pode mudar o endereço que o Google já indexou. */
+    const slug = slugificar(p.nomeOriginal || p.nome);
     const caminho = `${slug ? slug + "-" : ""}${ean}`;
 
     /* No domínio dela, o endereço curto. Com o /loja/<slug> no meio o

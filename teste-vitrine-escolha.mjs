@@ -177,9 +177,16 @@ console.log("\n3. a fileira mostra a farmácia inteira");
     conferir(`há variedade de famílias — ${distintas.size} em ${familias.length}`,
         distintas.size >= 4, [...distintas].join(", "));
 
+    /* Perfumaria, beleza, cabelo e pele são o forte da rede e podem ter
+       três vagas; as outras famílias, duas. Nenhuma passa disso. */
+    const FORTES = ["perfumaria", "beleza", "cabelo", "pele"];
     const beleza = familias.filter(f => f === "beleza").length;
     conferir(`nenhuma família domina a fileira — beleza aparece ${beleza}x`,
-        beleza <= 2, JSON.stringify(familias));
+        beleza <= 3, JSON.stringify(familias));
+    const vezes = {}; familias.forEach(f => vezes[f] = (vezes[f] || 0) + 1);
+    const estourou = Object.entries(vezes).filter(([f, n]) => n > (FORTES.includes(f) ? 3 : 2));
+    conferir("cada família no seu teto (3 nas fortes, 2 nas outras)",
+        estourou.length === 0, JSON.stringify(vezes));
 }
 
 /* ---- 4. e o que está na tela é o que foi escolhido --------------------- */
