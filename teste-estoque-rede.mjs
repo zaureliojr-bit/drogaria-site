@@ -9,7 +9,7 @@
      4. arquivo de estoque velho (mais de um dia) é ignorado;
      5. o preço é o MAIOR da rede (aplicarPrecoDaRede): produto mais caro
         em outra unidade sai pelo preço dela, com o "de/por" dela;
-        produto mais caro na principal fica como está; fora do site
+        produto mais caro na principal, ou em promoção nela, fica como está; fora do site
         único, o preço do catálogo.
 
    Usa o catálogo de verdade (CATALOGO=produtos.json do repositório
@@ -144,8 +144,8 @@ console.log("\n1. site único");
         return { a: [a.preco, a.precoOriginal, a.emOferta], b: [b.preco, b.precoOriginal, b.emOferta, b.desconto],
             c: [c.preco, c.emOferta] };
     });
-    conferir("promoção só na principal perde para o preço cheio da outra",
-        JSON.stringify(montado.a) === "[37.99,37.99,false]", JSON.stringify(montado.a));
+    conferir("promoção da principal é mantida, mesmo com outra unidade mais cara",
+        JSON.stringify(montado.a) === "[6.99,37.99,true]", JSON.stringify(montado.a));
     conferir("outra unidade mais cara em promoção: de/por dela",
         JSON.stringify(montado.b) === "[15,30,true,50]", JSON.stringify(montado.b));
     conferir("as outras mais baratas: nada muda", JSON.stringify(montado.c) === "[19.99,false]", JSON.stringify(montado.c));

@@ -1542,9 +1542,12 @@ async function aplicarEstoqueDaRede(lista) {
 
    Regra: vale o MAIOR preço cobrado na rede (a promoção do Farmax conta
    como o preço daquela unidade), com o "de/por" da mesma unidade, para
-   o desconto mostrado ser o que ela pratica de fato. As promoções do
-   painel do site vêm depois (aplicarPromocoesDoPainel) e continuam
-   valendo: essas são decisão da loja, não divergência de cadastro.
+   o desconto mostrado ser o que ela pratica de fato.
+
+   Exceção: produto em promoção no Farmax da Oliveira (a principal) fica
+   como está. A promoção dela é decisão da rede, não erro de cadastro —
+   escolha da loja em 14/12/2026. As promoções do painel do site vêm
+   depois (aplicarPromocoesDoPainel) e continuam valendo também.
 
    A principal vem do catálogo (mais novo que o arquivo); as outras, do
    arquivo. Idempotente: guarda o preço do catálogo em _precoCatalogo e
@@ -1562,6 +1565,7 @@ function aplicarPrecoDaRede(lista, precos) {
     }
     let venda = Number(p._precoCatalogo.venda) || 0;
     let promo = Number(p._precoCatalogo.promo) || 0;
+    if (promo > 0 && promo < venda) continue;   // promoção da Oliveira: mantém
 
     pares.slice(1).forEach((par) => {
       if (!Array.isArray(par)) return;

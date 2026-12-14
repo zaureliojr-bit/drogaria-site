@@ -22,7 +22,8 @@
 
    PREÇOS: o preço devia ser igual nas três, mas o cadastro diverge — a
    Oliveira com R$ 6,70 o que a Prudente vende a R$ 19,99, ou R$ 0,01
-   num item de R$ 39,99. O site cobra sempre o MAIOR preço da rede (ver
+   num item de R$ 39,99. O site cobra o MAIOR preço da rede, menos quando
+   a principal tem promoção no Farmax: aí fica a promoção dela (ver
    aplicarPrecoDaRede em public/script.js). "precos" traz [venda, promoção]
    de cada unidade (null onde ela não tem o produto), só dos produtos em
    que alguma unidade diverge da principal: o resto, o catálogo já diz.
@@ -136,7 +137,8 @@ for (const [ean, pares] of [...precoPorEan.entries()].sort()) {
     if (!pares[0] || !diverge) continue;
     precos[ean] = pares;
     const maior = Math.max(...pares.filter(Boolean).map(cobrado));
-    if (maior > base) maisCaros.push({ ean, base, maior });
+    const promoNaPrincipal = pares[0][1] > 0 && pares[0][1] < pares[0][0];
+    if (maior > base && !promoNaPrincipal) maisCaros.push({ ean, base, maior });
 }
 
 const saida = {
