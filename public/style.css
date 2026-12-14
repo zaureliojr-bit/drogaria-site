@@ -4027,3 +4027,39 @@ body.com-folha .topo-flutuante { visibility: hidden; opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
   .topo-flutuante { transition: none; }
 }
+
+
+/* Setas do carrossel de banners (montadas pelo girarBanners, só com
+   dois ou mais). Redondas, brancas, por cima da borda do banner. */
+.promos-moldura { position: relative; }
+.promos-seta {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .94);
+  color: var(--marca-escura);
+  box-shadow: 0 4px 14px rgba(20, 23, 60, .22);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: background .15s ease, transform .15s ease;
+}
+.promos-seta:hover { background: #fff; transform: translateY(-50%) scale(1.06); }
+.promos-seta:focus-visible { outline: 3px solid var(--marca); outline-offset: 2px; }
+.promos-seta-ant { left: 22px; }
+.promos-seta-prox { right: 22px; }
+.promos-arrastando { scroll-snap-type: none !important; cursor: grabbing; user-select: none; }
+.promos-moldura .promos { cursor: grab; }
+.promos-moldura .promo-item img { -webkit-user-drag: none; user-select: none; }
+@media (max-width: 639px) {
+  .promos-seta { width: 34px; height: 34px; }
+  .promos-seta svg { width: 18px; height: 18px; }
+  .promos-seta-ant { left: 16px; }
+  .promos-seta-prox { right: 16px; }
+}
