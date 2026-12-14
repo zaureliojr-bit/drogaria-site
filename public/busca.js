@@ -51,6 +51,21 @@
             .replace(/([a-z])(?=\d)/g, "$1 ")
             .match(/[a-z]+|\d+(?:\.\d+)?/g) || [];
     }
+    /* Marca escrita com hífen ou apóstrofo vira também uma palavra só:
+       "L'Oréal" → "loreal", "Oral-B" → "oralb", "Band-Aid" → "bandaid".
+       É assim que o cliente digita no celular, sem a pontuação. */
+    function colados(texto) {
+        return (semAcento(texto).match(/[a-z0-9]+(?:['’`\-][a-z0-9]+)+/g) || [])
+            .map(t => t.replace(/['’`\-]/g, ""));
+    }
+    /* Sinônimos de perfumaria que valem em qualquer farmácia (os de
+       balcão continuam vindo da loja, pelo painel). Ida e volta. */
+    const SINONIMOS_FIXOS = {
+        perfume: ["colonia","parfum","fragrancia","splash"], colonia: ["perfume","parfum"],
+        parfum: ["perfume","colonia"], xampu: ["shampoo"], shampu: ["shampoo"], xampoo: ["shampoo"],
+        desodorante: ["antitranspirante","desod"], antitranspirante: ["desodorante"],
+        hidratante: ["hidrat"]
+    };
     function palavras(termo) {
         const todas = tokens(String(termo ?? "").slice(0, 160));
         const uteis = todas.filter(t => !LIGACAO.has(t));
@@ -58,9 +73,17 @@
     }
     function indexar(p) {
         if (indiceCache.has(p)) return indiceCache.get(p);
-        const textoNome = String(p.nome || p.descricao || "");
+        /* O nome arrumado e o do cadastro: quem digita "desod" acha o
+           "Desodorante", e quem digita "desodorante" também. */
+        const textoNome = [p.nome || p.descricao || "", p.nomeOriginal && p.nomeOriginal !== p.nome ? p.nomeOriginal : ""]
+            .filter(Boolean).join(" ");
         const nome = tokens(textoNome);
-        const marca = tokens([p.marca,p.laboratorio].filter(Boolean).join(" "));
+        /* A frase, que dá o bônus de "o nome começa com o que foi
+           digitado", é só a do nome mostrado. */
+        const frase = tokens(p.nome || p.descricao || "").join(" ");
+        nome.push(...colados(textoNome));
+        const textoMarca = [p.marca,p.laboratorio].filter(Boolean).join(" ");
+        const marca = [...tokens(textoMarca), ...colados(textoMarca)];
         const outros = tokens([p.busca,p.familiaNome,p.categoria,p.subcategoria].filter(Boolean).join(" "));
         /* "Amox+Clav", "Beta+Genta+Neo": a abreviação colada no "+" vale
            o princípio ativo por extenso, com o peso de nome. */
@@ -82,7 +105,15 @@
             return t;
         }).filter(t => t.length);
         const substancia = [...new Set(componentes.flat())];
-        const d = {nome:[...new Set([...nome, ...expandidos])], marca:[...new Set(marca)], substancia, outros:[...new Set(outros)], componentes, frase:nome.join(" ")};
+        /* "Desodorante sem Perfume": a palavra que vem depois do "sem" está
+           no nome, mas o produto é o contrário do que quem busca "perfume" quer. */
+        const palavrasFrase = frase.split(" ");
+        const negados = palavrasFrase.filter((t, i) => i > 0 && palavrasFrase[i - 1] === "sem");
+        /* O tipo do produto: a categoria (já roteada) e a primeira palavra
+           do nome ("Perfume ...", "Batom ..."). Quem busca "perfume" quer
+           primeiro os perfumes, e só depois o hidratante "com perfume de bebê". */
+        const tipo = [...tokens(p.categoria || ""), palavrasFrase[0]].filter(Boolean);
+        const d = {nome:[...new Set([...nome, ...expandidos])], marca:[...new Set(marca)], substancia, outros:[...new Set(outros)], componentes, frase, negados, tipo};
         indiceCache.set(p,d);
         return d;
     }
@@ -93,12 +124,13 @@
     }
     function formas(termo, sinonimos, consulta) {
         const list = Array.isArray(sinonimos?.[termo]) ? sinonimos[termo] : [];
-        const plurais = {fraldas:"fralda",cremes:"creme",shampoos:"shampoo",absorventes:"absorvente",sabonetes:"sabonete",desodorantes:"desodorante",vitaminas:"vitamina",escovas:"escova",condicionadores:"condicionador"};
+        const plurais = {fraldas:"fralda",cremes:"creme",shampoos:"shampoo",absorventes:"absorvente",sabonetes:"sabonete",desodorantes:"desodorante",vitaminas:"vitamina",escovas:"escova",condicionadores:"condicionador",
+            esmaltes:"esmalte",perfumes:"perfume",batons:"batom",batoms:"batom",mascaras:"mascara",tinturas:"tintura",coloracoes:"coloracao",hidratantes:"hidratante",colonias:"colonia",protetores:"protetor",oleos:"oleo",maquiagens:"maquiagem",lencos:"lenco",perfumarias:"perfumaria",chupetas:"chupeta",mamadeiras:"mamadeira",locoes:"locao",tintas:"tinta"};
         const equivalentes = consulta.includes("fralda") || consulta.includes("fraldas")
             ? ({ geriatrica:["adulta","adulto","geriatricas","adultas"], geriatricas:["geriatrica","adulta","adulto","adultas"], adulta:["geriatrica","geriatricas","adulto"], adulto:["geriatrica","geriatricas","adulta"] }[termo] || [])
             : [];
         return [...new Set([termo, ...(plurais[termo]?[plurais[termo]]:[]), ...list.flatMap(v => { const t=tokens(v); return t.length===1?t:[]; }), ...equivalentes,
-            ...(ABREVIACOES[termo]||[]), ...(POR_EXTENSO[termo]||[])])];
+            ...(ABREVIACOES[termo]||[]), ...(POR_EXTENSO[termo]||[]), ...(SINONIMOS_FIXOS[termo]||[]), ...(SINONIMOS_FIXOS[plurais[termo]]||[])])];
     }
     // Uma edição ou uma troca de letras vizinhas; nunca aplicado a números.
     function erroDeUmaLetra(a,b) {
@@ -133,6 +165,10 @@
                 [...d.nome,...d.marca].some(t=>erroDeUmaLetra(termo,t))) { melhor=1; corrigidos++; }
             if(!melhor) return null;
             total+=melhor;
+        }
+        for (const opcoes of formasConsulta) {
+            if (d.negados.some(t => opcoes.some(f => casa(t, f)))) total -= 15;
+            else if (d.tipo.some(t => opcoes.some(f => casa(t, f)))) total += 8;
         }
         total+=encaixeDaAssociacao(d,formasConsulta);
         const frase=consulta.join(" ");

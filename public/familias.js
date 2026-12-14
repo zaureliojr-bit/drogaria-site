@@ -35,25 +35,23 @@ function chaveCategoria(cat) {
    fileira inteira. O `nome` continua sendo o do chip, do título da
    seção e do painel — lá há largura, e "Vitaminas e Suplementos" diz
    mais que "Vitaminas". */
+/* A ordem é a da vitrine (chips, seções da home e painel de categorias).
+   Perfumaria e beleza vêm primeiro: é o forte da rede — 12 mil itens e
+   150 mil unidades em estoque — e é o que o cliente vem procurar. */
 const FAMILIAS = [
-  { id: "medicamentos", nome: "Medicamentos", medicamento: true,
-    curto: "Remédios",
-    icone: "fam-remedio",
-    cats: ["ETICO", "GENERICO", "SIMILAR", "GENER/SIMILAR S/GT", "CARTELADOS"] },
+  { id: "perfumaria", nome: "Perfumaria",
+    icone: "fam-perfume",
+    cats: ["PERFUME", "DESODORANTE", "TALCO",
+           // A gaveta do FarmaxPDV: o que o roteamento pelo nome
+           // (roteamento.js) não soube encaixar continua sendo perfumaria.
+           "PERFUMARIA"] },
 
-  { id: "receita", nome: "Exigem receita", receita: true, medicamento: true,
-    icone: "receita",
-    cats: ["ETICO CONTROLADO"] },
-
-  { id: "anticoncepcional", nome: "Anticoncepcionais", medicamento: true,
-    curto: "Anticoncepcional",
-    icone: "fam-cartela",
-    cats: ["ANTICONCEPCIONAL"] },
-
-  { id: "vitaminas", nome: "Vitaminas e Suplementos",
-    curto: "Vitaminas",
-    icone: "fam-vitamina",
-    cats: ["VITAMINAS", "SUPLEMENTO"] },
+  { id: "beleza", nome: "Beleza e Maquiagem",
+    curto: "Beleza",
+    icone: "fam-beleza",
+    cats: ["ESMALTES", "MAQUIAGEM",
+           // DPCNET:
+           "BELEZA"] },
 
   { id: "cabelo", nome: "Cabelo",
     icone: "fam-cabelo",
@@ -71,9 +69,15 @@ const FAMILIAS = [
            // DPCNET:
            "DERMO", "DERMO PROTETOR"] },
 
-  { id: "perfumaria", nome: "Perfumaria",
-    icone: "fam-perfume",
-    cats: ["PERFUME", "DESODORANTE", "TALCO"] },
+  { id: "medicamentos", nome: "Medicamentos", medicamento: true,
+    curto: "Remédios",
+    icone: "fam-remedio",
+    cats: ["ETICO", "GENERICO", "SIMILAR", "GENER/SIMILAR S/GT", "CARTELADOS"] },
+
+  { id: "vitaminas", nome: "Vitaminas e Suplementos",
+    curto: "Vitaminas",
+    icone: "fam-vitamina",
+    cats: ["VITAMINAS", "SUPLEMENTO"] },
 
   { id: "higiene", nome: "Higiene Pessoal",
     curto: "Higiene",
@@ -83,18 +87,16 @@ const FAMILIAS = [
            // DPCNET:
            "HIGIENE ORAL", "BARBA"] },
 
-  { id: "beleza", nome: "Beleza e Maquiagem",
-    curto: "Beleza",
-    icone: "fam-beleza",
-    cats: ["ESMALTES", "MAQUIAGEM",
-           // DPCNET:
-           "BELEZA"] },
-
   { id: "infantil", nome: "Infantil",
     icone: "fam-infantil",
     cats: ["LINHA INFANTIL", "FR INFANTIL", "FORMULA LEITE",
            // DPCNET:
            "FRALDA", "INFANTIL"] },
+
+  { id: "anticoncepcional", nome: "Anticoncepcionais", medicamento: true,
+    curto: "Anticoncepcional",
+    icone: "fam-cartela",
+    cats: ["ANTICONCEPCIONAL"] },
 
   { id: "saude", nome: "Saúde e Bem-estar",
     curto: "Saúde",
@@ -103,6 +105,10 @@ const FAMILIAS = [
            "TESOURA", "OFICINAL HOSPITALAR",
            // DPCNET:
            "SAÚDE"] },
+
+  { id: "receita", nome: "Exigem receita", receita: true, medicamento: true,
+    icone: "receita",
+    cats: ["ETICO CONTROLADO"] },
 
   { id: "conveniencia", nome: "Conveniência",
     curto: "Conveniência",
