@@ -576,9 +576,38 @@ body {
 }
 
 /* Vitrine da loja. As páginas de produto, carrinho e encarte usam a base comum. */
+/* Até 1600px de conteúdo. Com 1240px, num monitor comum (1440 a 1920)
+   sobrava uma faixa branca de 100 a 340px de cada lado; agora a margem
+   cai para 20px até a tela passar de 1640px, e cabem 1 a 3 produtos a
+   mais por fileira. Acima de 1600px a linha fica longa demais para ler. */
 .vitrine-loja {
-  --vitrine-largura: 1240px;
+  --vitrine-largura: 1600px;
   --vitrine-margem: max(14px, calc((100% - var(--vitrine-largura)) / 2));
+}
+
+@media (min-width: 1024px) {
+  .vitrine-loja {
+    --vitrine-margem: max(20px, calc((100% - var(--vitrine-largura)) / 2));
+  }
+}
+
+/* A lista (busca, categoria) acompanha a vitrine: mesma largura e uma
+   5ª coluna quando há espaço, em vez de 4 cards esticados. */
+.vitrine-loja #produtos,
+.vitrine-loja .barra-resultado {
+  max-width: calc(var(--vitrine-largura) + 28px);
+}
+
+@media (min-width: 1360px) {
+  .vitrine-loja #produtos {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1680px) {
+  .vitrine-loja #produtos {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
 }
 
 .vitrine-loja .header,
@@ -843,7 +872,11 @@ body {
     margin: 8px var(--vitrine-margem) 0;
   }
 
+  /* O banner cresce com a largura (proporção 3:1); a apresentação
+     estica junto para os dois blocos terem a mesma altura. */
   .vitrine-abertura:has(#promos:not([hidden])) .vitrine-apresentacao {
+    align-self: stretch;
+    align-content: center;
     margin: 0;
   }
 
@@ -852,6 +885,7 @@ body {
   }
 
   .vitrine-campanha .promos {
+    margin-block: 0;
     padding: 0;
     scroll-padding-inline: 0;
   }
