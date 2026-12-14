@@ -26,6 +26,34 @@
     conferir();
     window.addEventListener("scroll", conferir, { passive: true });
 
+    /* A SAUDAÇÃO DO BANNER é da Rede Mais Barato, escrita pelo dono, e
+       é o que o HTML já traz. Este mesmo index.html serve as outras
+       farmácias da plataforma: para elas a saudação volta a ser a
+       neutra, sem o nome de outra loja. É da rede quem está no endereço
+       da rede (meta "rede") ou numa das unidades dela. */
+    function ehDaRede() {
+        if (document.querySelector('meta[name="rede"]')) return true;
+        var quem = "";
+        try { quem = (typeof LojaAtual !== "undefined" && LojaAtual.slug()) || ""; } catch (e) {}
+        if (!quem) {
+            var meta = document.querySelector('meta[name="loja"]');
+            quem = meta ? meta.content : "";
+        }
+        return /^(mais-barato|mb-|prudente-01$)/.test(String(quem));
+    }
+
+    if (!ehDaRede()) {
+        var trocar = function (chave, texto) {
+            var el = document.querySelector('[data-saudacao="' + chave + '"]');
+            if (!el) return;
+            el.textContent = texto;
+            el.hidden = !texto;
+        };
+        trocar("sobretitulo", "");
+        trocar("titulo", "Sua saúde em boas mãos");
+        trocar("texto", "Preço baixo todo dia, com atendimento de farmacêutico. Retire na loja ou receba em casa.");
+    }
+
     /* "Quem somos", no menu com ícones, leva ao fim da página. O pulo
        sozinho não basta: as seções de categoria da home vão sendo
        montadas conforme a página rola, e cada uma que entra empurra o

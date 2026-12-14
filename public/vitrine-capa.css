@@ -498,8 +498,13 @@
     padding: 14px 16px 38px;
   }
 
-  .vitrine-sobretitulo,
-  .vitrine-subtitulo { display: none; }
+  .vitrine-sobretitulo { display: none; }
+
+  .vitrine-subtitulo {
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 1.4;
+  }
 
   .vitrine-loja .vitrine-apresentacao h2 {
     max-width: none;
@@ -553,3 +558,6 @@
   .vitrine-loja .header,
   .menu-icone-bola { transition: none; }
 }
+
+/* "Quem conhece sabe!" no amarelo da marca. */
+.vitrine-subtitulo strong { color: var(--destaque); font-weight: 800; }
