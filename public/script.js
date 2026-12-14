@@ -3828,6 +3828,84 @@ Entre aplicar e finalizar cabe de tudo: o cupom expirar, o carrinho
 mudar de valor, alguém editar o JSON. */
 let cupomAplicado = null;
 
+/* CUPOM PELO LINK: site/?cupom=BEMVINDO10, em qualquer página.
+
+   Copiar e colar um código no celular é onde a promoção se perde: a
+   pessoa troca de app, volta, não acha o campo. Com o link, o código é
+   guardado ao chegar (anotarCupomDoEndereco) e o carrinho aplica
+   sozinho — a pessoa só vê "Cupom aplicado".
+
+   Guardar não é validar: o servidor continua decidindo tudo na hora do
+   carrinho (mínimo, prazo, limite por telefone, unidade). Guardado por
+   7 dias, que é o tempo de alguém clicar no anúncio hoje e comprar no
+   fim de semana; esquecido quando o pedido sai com ele. */
+const CUPOM_GUARDADO = "cupom-do-link";
+const CUPOM_GUARDADO_VALIDADE_MS = 7 * 24 * 60 * 60 * 1000;
+
+function codigoDeCupomValido(bruto) {
+  const codigo = String(bruto || "").trim().toUpperCase();
+  return /^[A-Z0-9-]{1,40}$/.test(codigo) ? codigo : "";
+}
+
+function cupomGuardado() {
+  try {
+    const g = JSON.parse(localStorage.getItem(CUPOM_GUARDADO) || "null");
+    if (!g || Date.now() - Number(g.quando) > CUPOM_GUARDADO_VALIDADE_MS) return "";
+    return codigoDeCupomValido(g.codigo);
+  } catch {
+    return "";
+  }
+}
+
+function guardarCupom(codigo) {
+  try {
+    localStorage.setItem(CUPOM_GUARDADO, JSON.stringify({ codigo, quando: Date.now() }));
+  } catch { /* armazenamento bloqueado: o link só não sobrevive à troca de página */ }
+}
+
+function esquecerCupomGuardado() {
+  try { localStorage.removeItem(CUPOM_GUARDADO); } catch { /* idem */ }
+}
+
+/* Lido, guardado e apagado da barra — como o ?c= da campanha. O
+   endereço que sobra é o que a pessoa compartilha, e ele não deve levar
+   o cupom de boas-vindas para o grupo da família inteira. */
+function anotarCupomDoEndereco() {
+  let codigo = "";
+  try {
+    codigo = codigoDeCupomValido(new URLSearchParams(location.search).get("cupom"));
+  } catch {
+    return;
+  }
+  if (!codigo) return;
+
+  guardarCupom(codigo);
+
+  try {
+    const url = new URL(location.href);
+    url.searchParams.delete("cupom");
+    history.replaceState(null, "", url.pathname + (url.search || "") + url.hash);
+  } catch { /* fica o endereço com o cupom: feio, não quebra */ }
+
+  /* Na página do carrinho quem fala é o próprio campo do cupom. */
+  if (!el("cupom")) {
+    setTimeout(() => toast(`Cupom ${codigo} ativado! O desconto entra no carrinho.`), 600);
+  }
+}
+
+/* Página do carrinho: o cupom guardado entra sozinho, já escrito no
+   campo — a pessoa vê qual código está valendo e pode trocar. */
+async function aplicarCupomGuardado() {
+  const codigo = cupomGuardado();
+  if (!codigo || !el("cupom") || cupomAplicado) return;
+  el("cupom").value = codigo;
+  if (!carrinho.length) {
+    recadoDoCupom(`Cupom ${codigo} guardado: o desconto entra quando você adicionar produtos.`, "ok");
+    return;
+  }
+  await aplicarCupom(codigo, { silencioso: true });
+}
+
 function descontoAtual() {
   return cupomAplicado ? Number(cupomAplicado.desconto) || 0 : 0;
 }
@@ -3847,7 +3925,9 @@ function recadoDoCupom(texto, tipo) {
    hora do envio, com a pessoa já achando que pagou menos. Melhor
    avisar agora, com o carrinho aberto, do que no WhatsApp. */
 async function reconferirCupom() {
-  if (!cupomAplicado) return;
+  /* Sem cupom aplicado, tenta o do link: o "mínimo de R$ 50" que
+     recusou com o carrinho em R$ 30 passa a valer quando ele cresce. */
+  if (!cupomAplicado) return aplicarCupomGuardado();
   await aplicarCupom(cupomAplicado.codigo, { silencioso: true });
 }
 
@@ -3869,6 +3949,9 @@ async function aplicarCupom(codigoBruto, { silencioso = false } = {}) {
   const codigo = String(codigoBruto ?? el("cupom")?.value ?? "").trim().toUpperCase();
 
   if (!codigo) {
+    /* Apagou o campo e apertou Aplicar: tirou o cupom, inclusive o do
+       link — senão ele voltaria sozinho no próximo carregamento. */
+    if (!silencioso) esquecerCupomGuardado();
     cupomAplicado = null;
     recadoDoCupom("");
     atualizarTotais();
@@ -3907,9 +3990,15 @@ async function aplicarCupom(codigoBruto, { silencioso = false } = {}) {
     if (dados.valido) {
       cupomAplicado = { codigo: dados.codigo, desconto: dados.desconto, tipo: dados.tipo };
       recadoDoCupom(`Cupom ${dados.codigo} aplicado.`, "ok");
+      /* O que vale é o último que entrou: digitado ou do link. */
+      if (codigoDeCupomValido(dados.codigo)) guardarCupom(codigoDeCupomValido(dados.codigo));
     } else {
       cupomAplicado = null;
       recadoDoCupom(dados.motivo || "Cupom não encontrado.", "erro");
+      /* Recusa que não muda com o carrinho: o cupom do link não volta.
+         "Não encontrado" fica guardado — no site único ele pode ser de
+         outra unidade, e o CEP ainda pode trocar quem atende. */
+      if (/expirou|limite de usos|já usou/i.test(dados.motivo || "")) esquecerCupomGuardado();
     }
 
   } catch (e) {
@@ -4743,6 +4832,9 @@ function finalizar() {
     if (abriu) {
       window.registrarDiagnosticoGA4?.("checkout_whatsapp_aberto");
       toast(`Pedido ${ref} enviado!`);
+      /* O cupom foi usado neste pedido: não pode voltar sozinho no
+         próximo, onde o servidor recusaria ("você já usou"). */
+      if (cupomAplicado) esquecerCupomGuardado();
       limparCarrinho();
       mostrarPedidoEnviado(ref, itensControleEspecial.length > 0);
     } else {
@@ -5396,6 +5488,7 @@ document.addEventListener("DOMContentLoaded", () => {
        de endereço aqui, e tudo que leia a URL depois tem de ver o
        endereço já limpo. */
     anotarCampanhaDoEndereco();
+    anotarCupomDoEndereco();
 
     /* A primeira etapa do funil. Uma vez por aba, em qualquer página do
        site: quem entra pela página de um produto compartilhado no

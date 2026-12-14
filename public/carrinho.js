@@ -54,7 +54,12 @@
      reconciliarCarrinho() já ajustou preço e tirou o que saiu de linha —
      antes disso, qualquer número na tela seria provisório. */
   document.addEventListener("produtosProntos", (ev) => {
-    if (ev.detail && ev.detail.ok) mostrarConteudo();
+    if (ev.detail && ev.detail.ok) {
+      mostrarConteudo();
+      /* Cupom que veio por link (?cupom=): entra sozinho, com o
+         carrinho já conferido — o mínimo depende do subtotal certo. */
+      aplicarCupomGuardado();
+    }
     else mostrarFalha();
   });
 

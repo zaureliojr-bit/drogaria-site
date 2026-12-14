@@ -4115,7 +4115,11 @@ async function carregarCupons() {
         c.limite_total > 0 ? `${c.usos} de ${c.limite_total}` : String(c.usos),
         dinheiro(c.descontado),
         c.ativo
-          ? `<button type="button" class="btn-apagar-produto" data-desligar-cupom="${esc(c.codigo)}">Desligar</button>`
+          /* O link aplica o cupom sozinho no carrinho do cliente — é o
+             que vai no anúncio, no Instagram e no WhatsApp, no lugar de
+             "copie o código". */
+          ? `<button type="button" class="btn-apagar-produto" data-copiar-cupom="${esc(c.codigo)}">Copiar link</button>`
+            + ` <button type="button" class="btn-apagar-produto" data-desligar-cupom="${esc(c.codigo)}">Desligar</button>`
           : ""
       ]),
       "Nenhum cupom ainda."
@@ -4197,7 +4201,23 @@ el("formCupom")?.addEventListener("submit", async (ev) => {
 
 });
 
+/* site/?cupom=CODIGO — o site guarda o código e o carrinho aplica
+   sozinho (ver anotarCupomDoEndereco, no script.js). Mesmo endereço base
+   do link de campanha, então vale o domínio próprio quando houver; e os
+   dois juntam: ?c=campanha&cupom=CODIGO. */
+function linkDoCupom(codigo) {
+  const url = new URL(baseDoSite() + "/", location.origin);
+  url.searchParams.set("cupom", codigo);
+  return url.toString();
+}
+
 el("listaCupons")?.addEventListener("click", async (ev) => {
+
+  const copiar = ev.target.closest("[data-copiar-cupom]");
+  if (copiar) {
+    copiarTexto(linkDoCupom(copiar.dataset.copiarCupom), copiar);
+    return;
+  }
 
   const botao = ev.target.closest("[data-desligar-cupom]");
   if (!botao) return;
