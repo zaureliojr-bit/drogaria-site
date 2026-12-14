@@ -146,9 +146,10 @@ console.log("\n1. a primeira tela de um celular de 390px");
     /* E de 460 para 520 com a capa (banner largo + menu com ícones),
        que a loja escolheu de propósito. O cartão ainda começa no
        primeiro terço de baixo da tela de 844: foto, nome e preço à
-       vista sem rolar. */
-    conferir(`o primeiro produto aparece antes de 520px (era 441 antes da reforma) — ${m.primeiroProduto}px`,
-        m.primeiroProduto !== null && m.primeiroProduto < 520, String(m.primeiroProduto));
+       vista sem rolar. E de 520 para 580 com a saudação da rede (texto
+       do dono), que aparece inteira também no celular. */
+    conferir(`o primeiro produto aparece antes de 580px (era 441 antes da reforma) — ${m.primeiroProduto}px`,
+        m.primeiroProduto !== null && m.primeiroProduto < 580, String(m.primeiroProduto));
 
     /* Era "os atalhos de categoria vêm antes do primeiro produto".
 
@@ -228,7 +229,7 @@ console.log("\n1b. com o banner da loja publicado");
         `promos ${m.promos} / destaques ${m.destaques}`);
 
     conferir(`mesmo com o banner, o produto cabe na primeira tela — ${m.primeiroProduto}px`,
-        m.primeiroProduto !== null && m.primeiroProduto < 680,
+        m.primeiroProduto !== null && m.primeiroProduto < 720,
         String(m.primeiroProduto));
 
     await contexto.close();

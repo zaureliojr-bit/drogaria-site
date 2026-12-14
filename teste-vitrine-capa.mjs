@@ -61,6 +61,10 @@ for (const [nome, largura, altura] of [["computador", 1440, 900], ["celular", 39
     console.log(`\n${nome} (${largura}px)`);
     const { pagina, contexto, erros } = await abrir(largura, altura);
 
+    conferir("a saudação do banner é a da rede",
+        (await pagina.textContent("#vitrine-titulo")).trim() === "Pensando sempre em VOCÊ!" &&
+        /Quem conhece sabe!/.test(await pagina.textContent(".vitrine-subtitulo")));
+
     conferir("a busca está dentro do cabeçalho",
         await pagina.locator("header.header .busca-container #busca").count() === 1);
 
@@ -130,6 +134,33 @@ for (const [nome, largura, altura] of [["computador", 1440, 900], ["celular", 39
     conferir(`Quem somos leva até a seção — ${topo}px do topo`, topo >= 0 && topo < 200, String(topo));
 
     conferir("nenhum erro de script", erros.length === 0, erros.join(" | "));
+    await contexto.close();
+}
+
+/* Outra farmácia da plataforma usa o mesmo index.html: para ela a
+   saudação volta a ser a neutra, sem o nome da Rede Mais Barato. */
+console.log("\noutra farmácia da plataforma");
+{
+    const contexto = await navegador.newContext({ viewport: { width: 1440, height: 900 } });
+    const pagina = await contexto.newPage();
+    await pagina.route(/produtos.*\.json|raw\.githubusercontent/, (r) => r.fulfill({
+        status: 200, contentType: "application/json",
+        headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify(CATALOGO)
+    }));
+    await pagina.route(/\/loja\/mais-barato$/, async (r) => {
+        const resposta = await r.fetch();
+        const html = (await resposta.text()).replace(/<meta name="loja" content="[^"]*">/, '<meta name="loja" content="outra-farmacia">');
+        r.fulfill({ response: resposta, body: html });
+    });
+    await pagina.goto(BASE + "/loja/mais-barato", { waitUntil: "domcontentloaded" });
+    await pagina.waitForTimeout(1500);
+    const saudacao = await pagina.evaluate(() => [
+        document.getElementById("vitrine-titulo").textContent,
+        document.querySelector(".vitrine-subtitulo").textContent,
+        document.querySelector(".vitrine-sobretitulo").hidden
+    ]);
+    conferir("a saudação é a neutra", saudacao[0] === "Sua saúde em boas mãos" && !/Mais Barato/.test(saudacao[1]) && saudacao[2],
+        JSON.stringify(saudacao));
     await contexto.close();
 }
 
