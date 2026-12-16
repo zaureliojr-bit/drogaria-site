@@ -340,6 +340,9 @@
 
   .vazio { padding: 26px 16px; text-align: center; color: var(--tinta-suave); font-size: 13px; }
 
+  .aviso-radio { margin: 4px 0 0; font-size: 13px; color: var(--tinta-suave); }
+  .aviso-radio a { color: var(--marca); }
+
   .iframe-padronizador {
     width: 100%;
     height: calc(100vh - 190px);
@@ -1153,7 +1156,8 @@
 <div class="menu-grupo-itens" id="menu-grupo-marketing" hidden><button data-aba="marketing" data-so-dono>Marketing</button>
 <button data-aba="banners" data-so-dono>Banners</button>
 <button data-aba="encarte" data-so-dono>Encarte</button>
-<button data-aba="reativacao">Reativação</button></div></div>
+<button data-aba="reativacao">Reativação</button>
+<button data-aba="radio" data-so-dono hidden>Rádio</button></div></div>
 <div class="menu-grupo" data-menu-grupo="produtos">
 <button type="button" class="menu-grupo-toggle" aria-expanded="false" aria-controls="menu-grupo-produtos"><svg class="menu-grupo-icone" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 5 9-5M12 12v9"/></svg><span class="menu-grupo-nome">Gestão de produtos</span><span class="menu-grupo-seta" aria-hidden="true"></span></button>
 <div class="menu-grupo-itens" id="menu-grupo-produtos" hidden><button data-aba="catalogo">Catálogo</button>
@@ -2600,6 +2604,24 @@
     </div><!-- /abaDuplicidades -->
 
     <!-- ===== ABA: PADRONIZADOR (embutido) ===== -->
+    <!-- ===== ABA: RÁDIO INDOOR (embutida) =====
+         O painel da rádio é outro sistema (repositório radio-indoor),
+         que roda no PC da loja e chega à internet pelo túnel em
+         radio.drogalink.com.br. Ele tem a senha dele: é pedida uma vez
+         dentro do quadro e fica lembrada no aparelho.
+
+         Só para o dono: a rádio hoje é da rede Mais Barato, e uma
+         farmácia cliente da plataforma não pode ver nem mexer nela. -->
+    <div id="abaRadio" hidden>
+      <p class="aviso-radio">Se a rádio aparecer fora do ar, confira se o PC da loja está ligado.
+        <a href="https://radio.drogalink.com.br/" target="_blank" rel="noopener">Abrir em outra janela</a></p>
+      <!-- src vazio até a aba abrir, como o do padronizador. "autoplay"
+           é para o botão "Tocar neste aparelho" do painel da rádio, que
+           toca dentro de um quadro dele. -->
+      <iframe id="iframeRadio" class="iframe-padronizador" title="Rádio Indoor"
+        allow="autoplay; screen-wake-lock; clipboard-write"></iframe>
+    </div><!-- /abaRadio -->
+
     <div id="abaPadronizador" hidden>
       <!-- src fica vazio até a aba abrir pela primeira vez (ver
            abas.addEventListener) - sem isso o app React inteiro
@@ -6794,6 +6816,9 @@ el("listaEncartes").addEventListener("click", async (ev) => {
    padronizador. Ele já sabe onde buscar cada coisa (mesmos workers
    imagens-proxy/publish-proxy); aqui só chama e mostra o resultado. */
 const PADRONIZADOR_URL = "https://farmatech-padronizador.zaureliojr.workers.dev";
+/* O painel da Rádio Indoor, que abre na aba Rádio. O endereço também
+   está no frame-src do _headers: um sem o outro, a aba fica em branco. */
+const RADIO_URL = "https://radio.drogalink.com.br/";
 
 /* Onde fica o SITE das farmácias.
 
@@ -10507,6 +10532,8 @@ el("abas").addEventListener("click", (ev) => {
   el("abaCatalogo").hidden = aba !== "catalogo";
   el("abaDuplicidades").hidden = aba !== "duplicidades";
   el("abaPadronizador").hidden = aba !== "padronizador";
+  el("abaRadio").hidden = aba !== "radio";
+  if (aba === "radio" && souDono && !el("iframeRadio").src) el("iframeRadio").src = RADIO_URL;
   el("abaLojas").hidden = aba !== "lojas";
 
   // O iframe só ganha "src" na primeira vez que a aba abre - antes
