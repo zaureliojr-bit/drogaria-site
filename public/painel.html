@@ -128,6 +128,82 @@
   .num-destaque span { color: rgba(255,255,255,.75); }
   .num-destaque strong { color: var(--branco); font-size: 30px; }
 
+
+  /* ===== Estoque em dinheiro (pensado primeiro para o celular) =====
+     Um número grande só — o valor da prateleira a preço de venda — e
+     tudo o mais abaixo dele, em ordem de pergunta: quanto custou, quanto
+     isso carrega de margem, onde está o dinheiro. As barras são de uma
+     cor só porque medem a mesma coisa (participação no valor); quem
+     identifica a categoria é o nome escrito, não a cor. */
+  .est { margin: 14px 0 6px; }
+  .est .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .est-cab { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .est-cab h2 { font-size: 17px; margin: 0; }
+  .est-quando { font-size: 11.5px; color: var(--tinta-suave); margin: 2px 0 0; }
+  .est-escopo select {
+    font: 600 13px var(--fonte-corpo); color: var(--tinta); background: var(--branco);
+    border: 1px solid var(--linha); border-radius: 999px; padding: 8px 30px 8px 14px; min-height: 40px; max-width: 100%;
+  }
+  .est-heroi {
+    background: var(--marca); color: var(--branco); border-radius: var(--raio-lg);
+    padding: 18px 18px 16px; box-shadow: var(--sombra-sm);
+  }
+  .est-heroi > span { font-size: 12px; font-weight: 600; letter-spacing: .3px; text-transform: uppercase; color: rgba(255,255,255,.72); }
+  .est-heroi > strong {
+    display: block; font-family: var(--fonte-preco); font-size: clamp(28px, 9vw, 38px); line-height: 1.1;
+    font-variant-numeric: tabular-nums; letter-spacing: -1px; margin: 4px 0 2px; overflow-wrap: anywhere;
+  }
+  .est-heroi > small { font-size: 12px; color: rgba(255,255,255,.72); }
+  .est-margem { margin-top: 16px; }
+  .est-margem-barra { display: flex; gap: 2px; height: 10px; border-radius: 999px; overflow: hidden; background: rgba(255,255,255,.16); }
+  .est-margem-barra i { display: block; height: 100%; }
+  .est-margem-barra .custo { background: rgba(255,255,255,.45); border-radius: 999px 0 0 999px; }
+  .est-margem-barra .margem { background: var(--amarelo); flex: 1; border-radius: 0 999px 999px 0; }
+  .est-margem-leg { display: flex; justify-content: space-between; gap: 10px; margin-top: 7px; font-size: 12px; color: rgba(255,255,255,.8); }
+  .est-margem-leg b { color: var(--branco); font-variant-numeric: tabular-nums; }
+  .est-margem-leg .m b { color: var(--amarelo); font-size: 14px; }
+  .est-mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .est-mini div {
+    background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio-md);
+    padding: 11px 12px; box-shadow: var(--sombra-sm); min-width: 0;
+  }
+  .est-mini span { display: block; font-size: 11px; color: var(--tinta-suave); }
+  .est-mini strong {
+    display: block; font-family: var(--fonte-preco); font-size: 16.5px; font-variant-numeric: tabular-nums;
+    letter-spacing: -.3px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .est-aviso { font-size: 12px; color: var(--tinta-suave); margin: 8px 2px 0; }
+  .est-aviso:empty { display: none; }
+  .est-bloco {
+    background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio-lg);
+    margin-top: 12px; padding: 14px 14px 6px; box-shadow: var(--sombra-sm);
+  }
+  .est-bloco h3 { font-size: 14px; margin: 0 0 4px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .est-bloco h3 small { font-size: 11.5px; font-weight: 500; color: var(--tinta-suave); }
+  .est-lista { list-style: none; margin: 0; padding: 0; }
+  .est-lista li { padding: 11px 0; border-top: 1px solid var(--linha); }
+  .est-lista li:first-child { border-top: 0; }
+  .est-linha1 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .est-linha1 b { font-size: 13.5px; font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+  .est-linha1 em { font-style: normal; font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--marca); }
+  .est-trilho { height: 6px; background: var(--marca-xclara); border-radius: 999px; margin: 7px 0 6px; overflow: hidden; }
+  .est-trilho i { display: block; height: 100%; min-width: 4px; background: var(--marca); border-radius: 999px; }
+  .est-linha2 { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
+  .est-linha2 strong { color: var(--tinta); font-weight: 600; }
+  .est-mais {
+    display: block; width: 100%; margin: 2px 0 8px; padding: 10px; min-height: 42px; background: none;
+    border: 0; border-top: 1px solid var(--linha); color: var(--marca); font: 700 13px var(--fonte-corpo); cursor: pointer;
+  }
+  .est-giro { margin-top: 26px; font-size: 15px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .est-giro small { font-size: 11.5px; font-weight: 400; color: var(--tinta-suave); }
+  @media (min-width: 760px) {
+    .est-topo { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; align-items: stretch; }
+    .est-mini { grid-template-columns: 1fr; margin-top: 0; }
+    .est-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+    .est-colunas .est-bloco:only-child { grid-column: 1 / -1; }
+  }
+  @media (max-width: 360px) { .est-mini strong { font-size: 14.5px; } .est-mini div { padding: 10px; } }
+
   .num-hoje { background: var(--marca-xclara); }
   .num-alerta { border-color: var(--erro); }
   .num-alerta strong { color: var(--erro); }
@@ -2355,6 +2431,51 @@
          que 8 de algo de R$ 190. -->
     <div id="abaEstoque" hidden>
 
+      <!-- O retrato em dinheiro: quanto vale a prateleira, quanto custou,
+           a margem e onde o dinheiro está. Para o master, a rede toda
+           ou uma filial; para a farmácia, a dela. -->
+      <section id="estResumo" class="est" hidden aria-labelledby="estTitulo">
+        <div class="est-cab">
+          <div>
+            <h2 id="estTitulo">Resumo do estoque</h2>
+            <p class="est-quando" id="estQuando"></p>
+          </div>
+          <label class="est-escopo" id="estEscopoRotulo" hidden>
+            <span class="sr-only">Mostrar</span>
+            <select id="estEscopo"></select>
+          </label>
+        </div>
+        <div class="est-topo">
+          <div class="est-heroi">
+            <span>Valor de venda</span>
+            <strong id="estVenda">—</strong>
+            <small>valor total do estoque a preço de venda</small>
+            <div class="est-margem">
+              <div class="est-margem-barra" role="img" id="estBarra"><i class="custo" id="estBarraCusto"></i><i class="margem"></i></div>
+              <div class="est-margem-leg"><span>Custo <b id="estCustoPct">—</b></span><span class="m">Margem bruta <b id="estMargem">—</b></span></div>
+            </div>
+          </div>
+          <div class="est-mini">
+            <div><span>Valor de custo</span><strong id="estCusto">—</strong></div>
+            <div><span>Nº de produtos</span><strong id="estProdutos">—</strong></div>
+            <div><span>Unidades</span><strong id="estUnidades">—</strong></div>
+          </div>
+        </div>
+        <p class="est-aviso" id="estAviso"></p>
+        <div class="est-colunas">
+          <div class="est-bloco" id="estFiliaisBloco" hidden>
+            <h3>Por filial <small>valor de venda</small></h3>
+            <ul class="est-lista" id="estFiliais"></ul>
+          </div>
+          <div class="est-bloco">
+            <h3>Classificação <small>% do valor de venda</small></h3>
+            <ul class="est-lista" id="estCategorias"></ul>
+            <button type="button" class="est-mais" id="estMais" hidden></button>
+          </div>
+        </div>
+        <h2 class="est-giro" id="estGiroTitulo">Ruptura e encalhe <small id="estGiroLoja"></small></h2>
+      </section>
+
       <div id="estoqueSemDados" class="bloco" hidden>
         <h2>Ainda não recebi estoque desta farmácia</h2>
         <p class="lojas-explica">
@@ -3237,6 +3358,137 @@ function diaBR(iso) {
   const [a, m, d] = String(iso).split("-");
   return d && m && a ? `${d}/${m}/${a}` : String(iso);
 }
+
+/* ---------------------------------------------------------------------
+   Estoque em dinheiro
+   ---------------------------------------------------------------------
+   Margem e percentuais vêm prontos do worker, para a loja e a rede
+   darem o mesmo número pela mesma conta. Aqui é só desenho. */
+
+const ESTOQUE_CATEGORIAS_INICIAIS = 6;
+let estoqueResumoExec = 0;
+let estoqueCategoriasTodas = false;
+let estoqueEscopo = "rede";
+let estoqueUltimo = null;
+
+const inteiroBR = v => Math.round(Number(v || 0)).toLocaleString("pt-BR");
+const dinheiroInteiro = v => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+/* Para os cartões pequenos: "R$ 274 mil" cabe num terço de celular,
+   "R$ 274.431" não. O valor exato fica no title, ao tocar e segurar. */
+function dinheiroCurto(v) {
+  const n = Number(v || 0), a = Math.abs(n);
+  const f = (x, c) => x.toLocaleString("pt-BR", { maximumFractionDigits: c });
+  if (a >= 1e6) return `R$ ${f(n / 1e6, 2)} mi`;
+  if (a >= 1e4) return `R$ ${f(n / 1e3, 0)} mil`;
+  return dinheiroInteiro(n);
+}
+const pctBR = (v, casas = 1) => v === null || v === undefined ? "—"
+  : (Number(v) * 100).toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas }) + "%";
+
+function quandoBR(ms) {
+  if (!ms) return "";
+  const d = new Date(Number(ms));
+  const horas = (Date.now() - d.getTime()) / 3600000;
+  const texto = d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  return horas > 36 ? `${texto} — há ${Math.floor(horas / 24)} dias sem atualizar` : texto;
+}
+
+function linhaEstoque(nome, pct, detalhes, largura) {
+  return `<li><div class="est-linha1"><b>${esc(nome)}</b><em>${pctBR(pct)}</em></div>`
+    + `<div class="est-trilho" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, largura * 100)).toFixed(1)}%"></i></div>`
+    + `<div class="est-linha2">${detalhes}</div></li>`;
+}
+
+function desenharEstoqueResumo(d, rede) {
+  const venda = Number(d.venda || 0);
+  el("estVenda").textContent = dinheiro(venda);
+  el("estCusto").textContent = dinheiroCurto(d.custo);
+  el("estCusto").title = dinheiro(d.custo);
+  el("estProdutos").textContent = inteiroBR(d.produtos);
+  el("estUnidades").textContent = inteiroBR(d.unidades);
+
+  const margem = d.margem;
+  const custoPct = margem === null ? null : 1 - margem;
+  el("estMargem").textContent = pctBR(margem);
+  el("estCustoPct").textContent = pctBR(custoPct);
+  el("estBarraCusto").style.width = custoPct === null ? "100%" : (Math.max(0, Math.min(1, custoPct)) * 100).toFixed(1) + "%";
+  el("estBarra").setAttribute("aria-label", margem === null ? "Margem indisponível: produtos sem custo"
+    : `Custo ${pctBR(custoPct)} e margem bruta ${pctBR(margem)} do valor de venda`);
+
+  /* A margem só conta produto com custo e preço. Dizer quantos ficaram
+     de fora é o que impede o dono de achar que ganha mais do que ganha. */
+  const avisos = [];
+  if (d.sem_custo > 0) avisos.push(`${inteiroBR(d.sem_custo)} produto(s) sem custo cadastrado ficaram fora da margem.`);
+  if (rede && d.falhas?.length) avisos.push(`Sem resposta de: ${d.falhas.map(f => f.nome || f.slug).join(", ")} — o total não inclui essas filiais.`);
+  el("estAviso").textContent = avisos.join(" ");
+
+  el("estQuando").textContent = d.atualizado_em
+    ? (rede && !d.escolhida ? "Filial mais atrasada: " : "Fotografia de ") + quandoBR(d.atualizado_em) : "";
+
+  const filiais = rede && !d.escolhida ? (d.filiais || []) : [];
+  el("estFiliaisBloco").hidden = filiais.length < 2;
+  el("estFiliais").innerHTML = filiais.map(f => linhaEstoque(f.nome || f.slug, venda > 0 ? f.venda / venda : 0,
+    `<span><strong>${dinheiroInteiro(f.venda)}</strong></span><span>custo ${dinheiroInteiro(f.custo)}</span><span>margem ${pctBR(f.margem)}</span><span>${inteiroBR(f.unidades)} un.</span>`,
+    venda > 0 ? f.venda / venda : 0)).join("");
+
+  const cats = d.categorias || [];
+  const visiveis = estoqueCategoriasTodas ? cats : cats.slice(0, ESTOQUE_CATEGORIAS_INICIAIS);
+  el("estCategorias").innerHTML = visiveis.map(c => linhaEstoque(c.categoria, c.participacao,
+    `<span>${inteiroBR(c.unidades)} un.</span><span>custo ${dinheiroInteiro(c.custo)}</span><span><strong>venda ${dinheiroInteiro(c.venda)}</strong></span>${c.margem === null ? "" : `<span>margem ${pctBR(c.margem)}</span>`}`,
+    c.participacao)).join("") || `<li class="est-linha2">Nenhuma categoria recebida ainda.</li>`;
+  const resto = cats.length - ESTOQUE_CATEGORIAS_INICIAIS;
+  el("estMais").hidden = resto <= 0;
+  el("estMais").textContent = estoqueCategoriasTodas ? "Mostrar menos" : `Ver todas as ${cats.length} categorias`;
+}
+
+async function carregarEstoqueResumo() {
+  const id = ++estoqueResumoExec;
+  const secao = el("estResumo");
+  let dados, rede = false;
+  try {
+    if (souDono && estoqueEscopo !== "loja") {
+      rede = true;
+      const filial = estoqueEscopo === "rede" ? "" : estoqueEscopo;
+      dados = await api("/rede/estoque" + (filial ? "?filial=" + encodeURIComponent(filial) : ""));
+      dados.escolhida = !!filial;
+    } else {
+      dados = await api("/estoque/resumo");
+    }
+  } catch (e) {
+    if (id !== estoqueResumoExec) return;
+    /* Worker sem a rota nova: a tela antiga segue funcionando embaixo. */
+    secao.hidden = true;
+    console.warn("estoque/resumo:", e.message);
+    return;
+  }
+  if (id !== estoqueResumoExec) return;
+
+  const seletor = el("estEscopoRotulo");
+  seletor.hidden = !rede;
+  if (rede) {
+    const lojas = (dados.lojas || []).filter(l => l.ativo);
+    el("estEscopo").innerHTML = `<option value="rede">Visão geral (${lojas.length} ${lojas.length === 1 ? "filial" : "filiais"})</option>`
+      + lojas.map(l => `<option value="${esc(l.slug)}">${esc(l.nome)}</option>`).join("");
+    el("estEscopo").value = estoqueEscopo;
+    if (el("estEscopo").value !== estoqueEscopo) el("estEscopo").value = "rede";
+  }
+
+  secao.hidden = !(dados.produtos > 0);
+  if (secao.hidden) return;
+  estoqueUltimo = { dados, rede };
+  desenharEstoqueResumo(dados, rede);
+  el("estGiroLoja").textContent = lojaNome ? "· " + lojaNome : "";
+}
+
+el("estEscopo").addEventListener("change", () => {
+  estoqueEscopo = el("estEscopo").value || "rede";
+  estoqueCategoriasTodas = false;
+  carregarEstoqueResumo();
+});
+el("estMais").addEventListener("click", () => {
+  estoqueCategoriasTodas = !estoqueCategoriasTodas;
+  if (estoqueUltimo) desenharEstoqueResumo(estoqueUltimo.dados, estoqueUltimo.rede);
+});
 
 async function carregarEstoque() {
 
@@ -10566,6 +10818,7 @@ el("abas").addEventListener("click", (ev) => {
   if (aba === "reativacao" && !reaIniciada) { reaIniciada = true; reaIniciar(); }
 
   if (aba === "estoque") {
+    carregarEstoqueResumo();
     carregarEstoque().catch((e) => {
       el("estoqueConteudo").hidden = true;
       el("estoqueSemDados").hidden = false;
