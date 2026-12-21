@@ -203,8 +203,8 @@
 
   /* ---------- folha de separação ----------
      Número do pedido grande em cima (é o que se escreve na sacola),
-     depois um item por linha: quantidade, descrição, código interno e o
-     código de barras para bipar no caixa. Endereço só na entrega, que é
+     depois um item por linha: quantidade, descrição, código interno e
+     EAN escritos. Endereço só na entrega, que é
      quando a folha acompanha o pedido até a porta do cliente. */
   function folhaDoPedido(p) {
     var entrega = p.entrega === "Entrega";
@@ -212,14 +212,12 @@
     var unidades = 0;
     var linhas = (p.itens || []).map(function (i) {
       unidades += Number(i.qtd) || 0;
-      var barras = i.ean && window.CodigoBarras ? window.CodigoBarras.svg(i.ean) : "";
       return "<tr>" +
         '<td><span class="f-check"></span></td>' +
         '<td class="f-qtd">' + esc(i.qtd) + "x</td>" +
         '<td><div class="f-desc">' + esc(i.descricao) + "</div>" +
           '<div class="f-cod">' + (i.codigo ? "Cód. interno: <b>" + esc(i.codigo) + "</b>" : "") +
             (i.codigo && i.ean ? " · " : "") + (i.ean ? "EAN " + esc(i.ean) : "") + "</div>" +
-          (barras ? '<div class="f-barra">' + barras + "</div>" : "") +
         "</td></tr>";
     }).join("");
     return '<div class="f-num">' + esc(p.ref) + "</div>" +
