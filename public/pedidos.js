@@ -30,7 +30,16 @@
   var $ = function (id) { return document.getElementById(id); };
   var senha = "", loja = "", pedidos = [], expandidos = {}, ocupado = {};
   var relogioFila = null, relogioToque = null, ultimoOk = 0, somLigado = true, audio = null;
-  var imprimirAoAceitar = false;
+  var imprimirAoAceitar = false, papel = "80";
+
+  /* Os papéis que o balcão usa. Na bobina, a largura útil é o papel
+     menos a margem dos dois lados; a altura sai da medida da folha. */
+  var PAPEIS = {
+    "80": { nome: "bobina 80 mm", largura: 80, margem: 4 },
+    "58": { nome: "bobina 58 mm", largura: 58, margem: 3 },
+    "a4": { nome: "A4", largura: 210, margem: 12 }
+  };
+  var ORDEM_PAPEIS = ["80", "58", "a4"];
 
   /* ---------- guardar a entrada ----------
      A mesma chave do painel (sessionStorage), para quem já entrou lá
@@ -44,6 +53,7 @@
     } catch (e) { senha = ""; loja = ""; }
     try { somLigado = localStorage.getItem("balcaoSom") !== "0"; } catch (e) {}
     try { imprimirAoAceitar = localStorage.getItem("balcaoImprimir") === "1"; } catch (e) {}
+    try { var pp = localStorage.getItem("balcaoPapel"); if (PAPEIS[pp]) papel = pp; } catch (e) {}
   }
   function gravarEntrada(lembrar) {
     try {
@@ -236,10 +246,33 @@
   function imprimir(ref) {
     var p = pedidos.filter(function (x) { return x.ref === ref; })[0];
     if (!p) return;
-    $("folha").innerHTML = folhaDoPedido(p);
+    var folha = $("folha"), conf = PAPEIS[papel];
+    var util = conf.largura - conf.margem * 2;
+    folha.className = papel === "58" ? "papel-58" : "";
+    folha.style.width = papel === "a4" ? "120mm" : util + "mm";
+    folha.innerHTML = folhaDoPedido(p);
+
+    /* Na bobina, a página tem a altura da folha (medida aqui, na mesma
+       largura em que vai sair) e mais nada: o corte vem logo depois de
+       "Separado por". 1 mm de folga para arredondamento. No A4, a
+       página é a A4 de sempre. */
+    var regra;
+    if (papel === "a4") {
+      regra = "@page { size: A4; margin: " + conf.margem + "mm; }";
+    } else {
+      var alturaMm = Math.ceil(folha.getBoundingClientRect().height * 25.4 / 96) + 1;
+      regra = "@page { size: " + conf.largura + "mm " + (alturaMm + conf.margem * 2) + "mm; margin: " + conf.margem + "mm; }";
+    }
+    var estilo = $("paginaFolha");
+    if (!estilo) { estilo = document.createElement("style"); estilo.id = "paginaFolha"; document.head.appendChild(estilo); }
+    estilo.textContent = regra;
+
     /* O print() bloqueia a página no Chrome; o pequeno atraso deixa o
        cartão terminar de se mover antes da janela de impressão abrir. */
     setTimeout(function () { window.print(); }, 150);
+  }
+  function mostrarBotaoPapel() {
+    $("btnPapel").textContent = "🧾 Papel: " + PAPEIS[papel].nome;
   }
   function mostrarBotaoImprimir() {
     var b = $("btnAutoImprimir");
@@ -353,6 +386,7 @@
     $("nomeLoja").textContent = nome || "";
     mostrarBotaoSom();
     mostrarBotaoImprimir();
+    mostrarBotaoPapel();
     buscar();
   }
 
@@ -404,6 +438,11 @@
     try { localStorage.setItem("balcaoSom", somLigado ? "1" : "0"); } catch (e) {}
     prepararSom();
     mostrarBotaoSom();
+  });
+  $("btnPapel").addEventListener("click", function () {
+    papel = ORDEM_PAPEIS[(ORDEM_PAPEIS.indexOf(papel) + 1) % ORDEM_PAPEIS.length];
+    try { localStorage.setItem("balcaoPapel", papel); } catch (e) {}
+    mostrarBotaoPapel();
   });
   $("btnAutoImprimir").addEventListener("click", function () {
     imprimirAoAceitar = !imprimirAoAceitar;
