@@ -4689,8 +4689,16 @@ function finalizar() {
   // código curto para casar o WhatsApp com a linha da planilha
   const ref = gerarNumeroDoPedido();
 
-  const painelDaLoja = new URL("/painel", location.origin);
-  painelDaLoja.searchParams.set("filial", LojaAtual.slug() || "");
+  /* O link "Acompanhe seu pedido". O código nasce aqui, e não no
+     servidor, porque o link vai DENTRO da mensagem do WhatsApp — que
+     abre antes de a gravação do pedido responder. É aleatório e longo:
+     o número do pedido não serve de chave, porque trocar um dígito dele
+     abriria o pedido de outra pessoa. A equipe não precisa mais do link
+     do painel aqui: os pedidos chegam na tela de balcão (/pedidos). */
+  const codigoAcompanhar = gerarCodigoAcompanhar();
+  const linkAcompanhar = new URL("/acompanhar", location.origin);
+  linkAcompanhar.searchParams.set("c", codigoAcompanhar);
+  if (LojaAtual.slug()) linkAcompanhar.searchParams.set("loja", LojaAtual.slug());
 
   const montarMensagem = (comCodigos) => {
 
@@ -4766,7 +4774,7 @@ function finalizar() {
       itensControleEspecial.forEach(({ item }) => { m += `\n• ${item.nome}`; });
     }
 
-    m += `\n\nEquipe da loja — abrir painel de pedidos:\n${painelDaLoja.href}`;
+    m += `\n\n⏱️ Acompanhe seu pedido:\n${linkAcompanhar.href}`;
     return m;
   };
 
@@ -4796,6 +4804,7 @@ function finalizar() {
 
   const dadosD1 = {
         ref,
+        acompanhar: codigoAcompanhar,
         cliente: nome,
         telefone,
         entrega: tipoEntrega,
@@ -4863,7 +4872,7 @@ function finalizar() {
          próximo, onde o servidor recusaria ("você já usou"). */
       if (cupomAplicado) esquecerCupomGuardado();
       limparCarrinho();
-      mostrarPedidoEnviado(ref, itensControleEspecial.length > 0);
+      mostrarPedidoEnviado(ref, itensControleEspecial.length > 0, linkAcompanhar.href);
     } else {
       window.registrarDiagnosticoGA4?.("checkout_whatsapp_bloqueado");
       mostrarLinkPedido(url, ref);
@@ -4951,7 +4960,15 @@ async function abrirEtapaPix(pedido, freteACombinar, enviarPedido) {
   caixa.querySelector("[data-voltar]").onclick = voltar;
 }
 
-function mostrarPedidoEnviado(ref, temReceita) {
+/* 18 bytes aleatórios em base64 de URL: 24 caracteres, que o worker
+   exige (20 a 64) para não aceitar código que se adivinhe. */
+function gerarCodigoAcompanhar() {
+  const bytes = new Uint8Array(18);
+  crypto.getRandomValues(bytes);
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function mostrarPedidoEnviado(ref, temReceita, linkAcompanhar) {
   const alvo = el("carrinhoConteudo");
   if (!alvo) return;
 
@@ -4968,7 +4985,8 @@ function mostrarPedidoEnviado(ref, temReceita) {
           <strong>Não esqueça da receita.</strong> Envie a foto dela nessa mesma conversa. A entrega só pode sair depois de a farmacêutica conferir.
         </p>
       ` : ""}
-      <a class="btn-finalizar" href="/">Voltar para a loja</a>
+      ${linkAcompanhar ? `<a class="btn-finalizar" href="${esc(linkAcompanhar)}">Acompanhar meu pedido</a>
+      <a class="pedido-enviado-voltar" href="/">Voltar para a loja</a>` : `<a class="btn-finalizar" href="/">Voltar para a loja</a>`}
     </div>
   `;
 
