@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Pedidos · DrogaLink</title>
+<meta name="theme-color" content="#14171C">
+<link rel="icon" type="image/svg+xml" href="drogalink.svg">
+<link rel="apple-touch-icon" href="drogalink-180.png">
+<!-- Manifesto próprio: instalada no tablet ou no PC do balcão, a tela
+     de pedidos vira um aplicativo separado do painel, que abre direto
+     nos pedidos e fica aberto o dia inteiro. -->
+<link rel="manifest" href="manifest-pedidos.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pedidos">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* A tela do balcão. Fica aberta o dia inteiro num tablet ou PC, lida
+     de longe, tocada com pressa. Por isso: letras grandes, um botão
+     principal por pedido (a próxima etapa, escrita por extenso) e a
+     cor da coluna dizendo em que pé cada pedido está. */
+  :root {
+    --fundo: #EEF0F3; --branco: #fff; --tinta: #14171C; --suave: #5A6372; --linha: #DDE1E7;
+    --topo: #14171C; --laranja: #FF6A1A; --laranja-escuro: #D9540C;
+    --novo: #FF6A1A; --separando: #2F6FDE; --pronto: #138A52; --saiu: #7A4FD0;
+    --erro: #C4322F; --raio: 14px;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--tinta); -webkit-tap-highlight-color: transparent; }
+  button, input, select { font: inherit; }
+  [hidden] { display: none !important; }
+
+  /* ---- entrar ---- */
+  .entrar { max-width: 380px; margin: 9vh auto 0; padding: 28px 22px; background: var(--branco); border-radius: 18px; box-shadow: 0 10px 30px rgba(20,23,28,.08); }
+  .entrar img { display: block; margin: 0 auto 10px; border-radius: 14px; }
+  .entrar h1 { text-align: center; font-size: 20px; margin: 0 0 4px; }
+  .entrar p { text-align: center; color: var(--suave); font-size: 13.5px; margin: 0 0 18px; line-height: 1.5; }
+  .entrar label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 5px; }
+  .entrar input[type=password], .entrar input[type=text] { width: 100%; padding: 12px 13px; border: 1px solid var(--linha); border-radius: 10px; font-size: 16px; }
+  .entrar .lembrar { display: flex; align-items: center; gap: 8px; font-weight: 500; color: var(--suave); }
+  .entrar button { width: 100%; margin-top: 18px; padding: 13px; border: 0; border-radius: 10px; background: var(--laranja); color: #fff; font-weight: 800; font-size: 15px; cursor: pointer; }
+  .entrar .erro { color: var(--erro); font-size: 13px; text-align: center; margin-top: 10px; min-height: 1em; }
+
+  /* ---- topo ---- */
+  .topo { position: sticky; top: 0; z-index: 5; background: var(--topo); color: #fff; padding: 10px 16px; padding-top: max(10px, env(safe-area-inset-top)); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .topo img { border-radius: 9px; }
+  .topo h1 { font-size: 16px; margin: 0; line-height: 1.2; }
+  .topo h1 small { display: block; font-size: 12px; font-weight: 500; color: rgba(255,255,255,.7); }
+  .topo-dir { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .topo-dir button, .topo-dir a { background: rgba(255,255,255,.1); color: #fff; border: 1px solid rgba(255,255,255,.22); border-radius: 999px; padding: 8px 13px; font-size: 12.5px; font-weight: 700; text-decoration: none; cursor: pointer; min-height: 38px; display: inline-flex; align-items: center; gap: 6px; }
+  .topo-dir .som-off { background: var(--erro); border-color: var(--erro); }
+  .estado { font-size: 12px; color: rgba(255,255,255,.7); font-variant-numeric: tabular-nums; }
+  .estado.ruim { color: #FFB4A8; font-weight: 700; }
+
+  .aviso-som { background: #FFF4E5; color: #7A3A00; border-bottom: 1px solid #FFD8A8; padding: 10px 16px; font-size: 13.5px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .aviso-som button { border: 0; background: var(--laranja); color: #fff; font-weight: 800; border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+
+  /* ---- colunas ---- */
+  .abas { display: none; }
+  .quadro { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 12px; align-items: start; }
+  .coluna { background: rgba(255,255,255,.55); border-radius: var(--raio); padding: 10px; min-height: calc(100vh - 90px); }
+  .coluna-cab { display: flex; align-items: center; gap: 8px; padding: 4px 4px 10px; font-weight: 800; font-size: 14px; text-transform: uppercase; letter-spacing: .4px; }
+  .coluna-cab i { width: 10px; height: 10px; border-radius: 50%; background: var(--cor); }
+  .coluna-cab span { margin-left: auto; background: var(--cor); color: #fff; border-radius: 999px; min-width: 26px; padding: 2px 8px; text-align: center; font-size: 13px; }
+  .coluna-vazia { color: var(--suave); font-size: 13px; text-align: center; padding: 24px 8px; }
+  [data-coluna=novo] { --cor: var(--novo); }
+  [data-coluna=separando] { --cor: var(--separando); }
+  [data-coluna=pronto] { --cor: var(--pronto); }
+  [data-coluna=saiu] { --cor: var(--saiu); }
+
+  /* ---- cartão ---- */
+  .cartao { background: var(--branco); border-radius: 12px; border-top: 4px solid var(--cor); box-shadow: 0 1px 3px rgba(20,23,28,.08); padding: 12px 12px 10px; margin-bottom: 10px; }
+  .cartao.chegou { animation: chegou 1.2s ease-in-out infinite alternate; }
+  @keyframes chegou { from { box-shadow: 0 0 0 0 rgba(255,106,26,.0); } to { box-shadow: 0 0 0 4px rgba(255,106,26,.45); } }
+  @media (prefers-reduced-motion: reduce) { .cartao.chegou { animation: none; box-shadow: 0 0 0 3px rgba(255,106,26,.6); } }
+  .c-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .c-ref { font-weight: 800; font-size: 16px; font-variant-numeric: tabular-nums; }
+  .c-tempo { font-size: 12.5px; font-weight: 700; color: var(--suave); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .c-tempo.atraso { color: var(--erro); }
+  .c-cliente { font-size: 14.5px; font-weight: 600; margin: 4px 0 6px; }
+  .c-selos { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+  .selo { font-size: 11.5px; font-weight: 700; border-radius: 6px; padding: 3px 7px; background: #F0F2F5; color: var(--tinta); }
+  .selo.entrega { background: #EEE8FB; color: #4B2C91; }
+  .selo.retirada { background: #E6F4EC; color: #0E6B3F; }
+  .selo.receita { background: #FDECEC; color: #9C1F1C; }
+  .selo.receita.ok { background: #E6F4EC; color: #0E6B3F; }
+  .c-end { font-size: 12.5px; color: var(--suave); margin: -2px 0 8px; line-height: 1.4; }
+  .c-itens { list-style: none; margin: 0; padding: 8px 0; border-top: 1px dashed var(--linha); border-bottom: 1px dashed var(--linha); font-size: 13.5px; }
+  .c-itens li { display: flex; gap: 8px; padding: 2px 0; }
+  .c-itens b { min-width: 26px; font-variant-numeric: tabular-nums; }
+  .c-itens.recolhido li:nth-child(n+5) { display: none; }
+  .c-mais { background: none; border: 0; color: var(--separando); font-weight: 700; font-size: 12.5px; padding: 4px 0 0; cursor: pointer; }
+  .c-total { display: flex; justify-content: space-between; font-size: 13px; color: var(--suave); padding-top: 8px; }
+  .c-total strong { color: var(--tinta); font-size: 15px; }
+  .c-acoes { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; margin-top: 10px; }
+  .c-acoes button, .c-acoes a { border-radius: 10px; min-height: 44px; border: 1px solid var(--linha); background: var(--branco); color: var(--tinta); font-weight: 700; font-size: 13px; padding: 0 12px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+  .c-acoes .avancar { background: var(--cor); border-color: var(--cor); color: #fff; font-size: 14px; }
+  .c-acoes .avancar[disabled] { opacity: .6; cursor: wait; }
+  .c-acoes .cancelar { color: var(--erro); }
+
+  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--tinta); color: #fff; padding: 12px 16px; border-radius: 10px; font-size: 14px; max-width: 92vw; z-index: 20; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+  .toast.erro { background: var(--erro); }
+  .c-acoes .imprimir { grid-column: 1 / -1; min-height: 38px; font-size: 12.5px; color: var(--suave); }
+
+  /* ===== A folha de separação =====
+     Só existe no papel. Pensada primeiro para a impressora térmica de
+     80 mm do balcão (a largura vem da própria impressora) e funcionando
+     também em A4: o número do pedido enorme em cima, para achar a
+     sacola de longe, e um item por linha com quadradinho para riscar. */
+  #folha { display: none; }
+  @media print {
+    @page { margin: 4mm; }
+    body { background: #fff; }
+    body > *:not(#folha) { display: none !important; }
+    #folha { display: block; color: #000; font-family: Inter, Arial, sans-serif; font-size: 11pt; }
+    .f-num { font-size: 30pt; font-weight: 800; text-align: center; letter-spacing: 1px; line-height: 1.1; border: 2px solid #000; padding: 4px; }
+    .f-tipo { text-align: center; font-size: 13pt; font-weight: 800; text-transform: uppercase; margin: 4px 0 2px; }
+    .f-linha { display: flex; justify-content: space-between; gap: 8px; font-size: 10pt; }
+    .f-bloco { border-top: 1px dashed #000; margin-top: 5px; padding-top: 5px; }
+    .f-receita { border: 2px solid #000; text-align: center; font-weight: 800; padding: 3px; margin-top: 5px; }
+    .f-itens { width: 100%; border-collapse: collapse; margin-top: 4px; }
+    .f-itens td { border-bottom: 1px solid #000; padding: 5px 2px; vertical-align: top; }
+    .f-itens tr { break-inside: avoid; }
+    .f-check { width: 14px; height: 14px; border: 1.5px solid #000; display: inline-block; }
+    .f-qtd { font-size: 15pt; font-weight: 800; white-space: nowrap; }
+    .f-desc { font-weight: 700; }
+    .f-cod { font-size: 9pt; }
+    .f-barra svg { display: block; width: 46mm; max-width: 100%; height: 12mm; margin-top: 3px; }
+    .f-total { font-size: 13pt; font-weight: 800; }
+    .f-rodape { margin-top: 10px; font-size: 10pt; }
+    .f-assina { margin-top: 14px; border-top: 1px solid #000; padding-top: 2px; font-size: 9pt; }
+  }
+
+  /* No celular e no tablet em pé, uma coluna por vez, com abas. */
+  @media (max-width: 899px) {
+    /* O topo deixa de grudar: no celular ele tem duas linhas, e quem
+       precisa ficar à mão enquanto se rola a lista são as abas. */
+    .topo { position: static; }
+    .abas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; padding: 8px 10px; position: sticky; top: 0; z-index: 4; background: var(--fundo); }
+    .abas button { min-width: 0; border: 1px solid var(--linha); background: var(--branco); border-radius: 12px; padding: 6px 4px; font-weight: 700; font-size: 12px; display: flex; flex-direction: column; gap: 3px; align-items: center; justify-content: center; min-height: 52px; cursor: pointer; white-space: nowrap; }
+    .abas button b { background: var(--cor); color: #fff; border-radius: 999px; padding: 1px 7px; font-size: 12px; }
+    .abas button.ativo { background: var(--cor); border-color: var(--cor); color: #fff; }
+    .abas button.ativo b { background: rgba(255,255,255,.25); }
+    .quadro { grid-template-columns: 1fr; padding-top: 10px; }
+    .coluna { display: none; min-height: 0; background: none; padding: 0; }
+    .coluna.ativa { display: block; }
+    .coluna-cab { display: none; }
+  }
+  @media (min-width: 900px) and (max-width: 1180px) {
+    .quadro { gap: 8px; padding: 8px; }
+    .coluna { padding: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<section class="entrar" id="entrar" hidden>
+  <img src="drogalink.svg" alt="" width="56" height="56">
+  <h1>Pedidos da farmácia</h1>
+  <p>A tela do balcão: os pedidos chegam aqui, com toque, e andam de etapa em etapa até a entrega.</p>
+  <form id="formEntrar">
+    <label for="senha">Senha da farmácia</label>
+    <input type="password" id="senha" autocomplete="current-password" required>
+    <label for="filial">Apelido da filial <small>(se tiver)</small></label>
+    <input type="text" id="filial" autocomplete="off" autocapitalize="none" placeholder="ex.: mb-prudente">
+    <label class="lembrar"><input type="checkbox" id="lembrar" checked> Manter conectado neste aparelho</label>
+    <button type="submit">Entrar</button>
+    <div class="erro" id="erroEntrar" role="alert"></div>
+  </form>
+</section>
+
+<div id="tela" hidden>
+  <header class="topo">
+    <img src="drogalink.svg" alt="" width="34" height="34">
+    <h1>Pedidos <small id="nomeLoja"></small></h1>
+    <div class="topo-dir">
+      <span class="estado" id="estado" role="status"></span>
+      <button type="button" id="btnSom" aria-pressed="true">🔔 Som ligado</button>
+      <button type="button" id="btnAutoImprimir" aria-pressed="false" title="Ao tocar em Aceitar e separar, a folha de separação sai na impressora">🖨️ Imprimir ao aceitar: não</button>
+      <a href="/painel" id="linkPainel">Painel</a>
+      <button type="button" id="btnSair">Sair</button>
+    </div>
+  </header>
+  <div class="aviso-som" id="avisoSom" hidden>
+    O navegador está com o som bloqueado. Toque no botão para liberar — sem isso a tela não toca quando chegar pedido.
+    <button type="button" id="liberarSom">Liberar o som</button>
+  </div>
+
+  <nav class="abas" id="abas" aria-label="Etapas">
+    <button type="button" data-aba="novo" style="--cor:var(--novo)" class="ativo">Novos <b data-conta="novo">0</b></button>
+    <button type="button" data-aba="separando" style="--cor:var(--separando)">Separando <b data-conta="separando">0</b></button>
+    <button type="button" data-aba="pronto" style="--cor:var(--pronto)">Prontos <b data-conta="pronto">0</b></button>
+    <button type="button" data-aba="saiu" style="--cor:var(--saiu)">Entrega <b data-conta="saiu">0</b></button>
+  </nav>
+
+  <main class="quadro" id="quadro">
+    <section class="coluna ativa" data-coluna="novo"><div class="coluna-cab"><i></i>Novos<span data-conta="novo">0</span></div><div class="lista"></div></section>
+    <section class="coluna" data-coluna="separando"><div class="coluna-cab"><i></i>Em separação<span data-conta="separando">0</span></div><div class="lista"></div></section>
+    <section class="coluna" data-coluna="pronto"><div class="coluna-cab"><i></i>Prontos<span data-conta="pronto">0</span></div><div class="lista"></div></section>
+    <section class="coluna" data-coluna="saiu"><div class="coluna-cab"><i></i>Em entrega<span data-conta="saiu">0</span></div><div class="lista"></div></section>
+  </main>
+</div>
+
+<div id="folha" aria-hidden="true"></div>
+
+<script src="codigo-barras.js" defer></script>
+<script src="pedidos.js" defer></script>
+</body>
+</html>

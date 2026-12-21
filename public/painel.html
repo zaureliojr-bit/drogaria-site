@@ -553,6 +553,8 @@
   .pedido[data-status="novo"]       { border-left-color: var(--tag); }
   .pedido[data-status="separando"]  { border-left-color: #E0A800; }
   .pedido[data-status="receita-ok"] { border-left-color: var(--ok); }
+  .pedido[data-status="pronto"]     { border-left-color: #138A52; }
+  .pedido[data-status="saiu"]       { border-left-color: #7A4FD0; }
 
   .pedido-cab {
     display: flex; align-items: flex-start; justify-content: space-between;
@@ -1491,6 +1493,7 @@
         o painel não vai tocar quando entrar pedido.
       </div>
 
+      <p class="lojas-explica">Para o balcão, use a <a href="/pedidos">tela de pedidos em colunas</a> — dá para instalar como aplicativo no tablet ou PC e deixar aberta o dia todo.</p>
       <div class="periodo" aria-label="Visualização dos pedidos">
         <button type="button" id="pedidosAbertos" class="ativo" aria-pressed="true">Em andamento</button>
         <button type="button" id="pedidosConcluidos" aria-pressed="false">Concluídos</button>
@@ -5372,7 +5375,7 @@ el("periodo").addEventListener("click", e => {
    ===================================================== */
 
 const INTERVALO_FILA = 30000;    // meio minuto: pedido de farmácia não corre mais que isso
-const ROTULO_STATUS = { novo: "novo", separando: "separando", "receita-ok": "receita conferida" };
+const ROTULO_STATUS = { novo: "novo", separando: "separando", "receita-ok": "receita conferida", pronto: "pronto", saiu: "saiu para entrega" };
 
 let fila = [];
 let refsConhecidas = null;       // null = ainda não carregou; evita apitar tudo na primeira vez
@@ -5645,8 +5648,17 @@ function acoesDoPedido(p) {
     botoes.push(`<button class="principal" data-novo-status="receita-ok" data-ref="${esc(p.ref)}">Recebi e conferi a receita</button>`);
   }
 
-  const podeEntregar = p.status === "receita-ok" || (p.status === "separando" && !p.tem_receita);
-  if (podeEntregar) {
+  /* As mesmas etapas da tela do balcão (/pedidos): o painel e o
+     balcão mexem nos mesmos pedidos, e o cliente acompanha cada uma
+     pelo link "Acompanhe seu pedido". */
+  const podeAprontar = p.status === "receita-ok" || (p.status === "separando" && !p.tem_receita);
+  if (podeAprontar) {
+    botoes.push(`<button class="principal" data-novo-status="pronto" data-ref="${esc(p.ref)}">${p.entrega === "Entrega" ? "Pedido pronto" : "Pronto para retirada"}</button>`);
+  }
+  if (p.status === "pronto" && p.entrega === "Entrega") {
+    botoes.push(`<button class="principal" data-novo-status="saiu" data-ref="${esc(p.ref)}">Saiu para entrega</button>`);
+  }
+  if (p.status === "saiu" || (p.status === "pronto" && p.entrega !== "Entrega")) {
     botoes.push(`<button class="principal" data-novo-status="entregue" data-ref="${esc(p.ref)}">Concluir pedido</button>`);
   }
 
@@ -5685,7 +5697,7 @@ function cartaoPedido(p) {
           <div class="pedido-linha">Pagamento: ${esc(p.pagamento)}</div>
         </div>
         <div style="text-align:right">
-          <span class="pill pill-${p.status === "receita-ok" ? "entregue" : "novo"}">${esc(ROTULO_STATUS[p.status] || p.status)}</span>
+          <span class="pill pill-${["receita-ok", "pronto", "saiu"].includes(p.status) ? "entregue" : "novo"}">${esc(ROTULO_STATUS[p.status] || p.status)}</span>
           <div class="pedido-quando">${haQuantoTempo(p.criado_em)}</div>
         </div>
       </div>
