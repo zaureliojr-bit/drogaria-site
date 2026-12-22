@@ -1,20 +1,30 @@
-# Estoque das três unidades da rede, para o site único somar.
+# Estoque das três unidades da rede, para o site único.
 #
 # O extrator de cada unidade atualiza o catálogo dela a cada duas horas.
 # Este workflow lê os três catálogos e grava dados/estoque-rede.json (ver
 # scripts/gerar-estoque-rede.mjs), que o site lê direto do GitHub.
 #
+# POR QUE FICA LIGADO HORAS EM VEZ DE RODAR UMA VEZ:
+# o agendamento do GitHub não é confiável. Pedido a cada 2 h, ele rodou
+# em dezembro/2026 com intervalos de 6 a 10 h: o cliente da Prudente ou
+# da Jardim Silvina via o estoque da loja dele com meio dia de atraso.
+# Agora cada execução fica ligada por até ~5h50 e refaz o arquivo a cada
+# 10 minutos. O agendamento de hora em hora só precisa acertar UMA vez a
+# cada seis horas; e enquanto uma execução está ligada, a próxima fica na
+# fila (concurrency) e começa assim que ela termina, sem buraco.
+# O repositório é público: minutos de Actions não são cobrados.
+#
 # O comit leva [CF-Pages-Skip]: o arquivo é lido pelo raw.githubusercontent,
-# não pelo site publicado, então não há o que publicar na Cloudflare — e
-# doze publicações por dia gastariam a cota de builds da Pages à toa.
+# não pelo site publicado, então não há o que publicar na Cloudflare.
+# E só comita quando o estoque muda (ver o script).
 
 name: Estoque da rede
 
 on:
   schedule:
-    # A cada duas horas, no minuto 23: longe do minuto 0, onde a fila do
-    # GitHub é longa, e depois da sincronização de estoque das lojas.
-    - cron: "23 */2 * * *"
+    # De hora em hora, no minuto 23: longe do minuto 0, onde a fila do
+    # GitHub é longa.
+    - cron: "23 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -27,6 +37,8 @@ concurrency:
 jobs:
   gerar:
     runs-on: ubuntu-latest
+    # O limite do GitHub é 6 h; o laço para antes, com folga.
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
 
@@ -34,23 +46,45 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Gerar o estoque da rede
-        run: node scripts/gerar-estoque-rede.mjs
-
-      - name: Comitar se mudou
+      - name: Gerar o estoque da rede a cada 10 minutos
+        env:
+          # Quanto tempo esta execução fica ligada, e de quanto em quanto.
+          DURACAO_MIN: "340"
+          INTERVALO_MIN: "10"
         run: |
-          if git diff --quiet -- dados/estoque-rede.json && git ls-files --error-unmatch dados/estoque-rede.json >/dev/null 2>&1; then
-            echo "nada mudou"
-            exit 0
-          fi
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add dados/estoque-rede.json
-          git commit -m "Atualiza o estoque da rede [CF-Pages-Skip]"
-          # o workflow do sitemap também comita na main: se ele passou
-          # na frente, rebaseia e tenta de novo
-          for i in 1 2 3; do
-            git push && exit 0
-            git pull --rebase --quiet
+          fim=$(( SECONDS + DURACAO_MIN * 60 ))
+          rodada=0
+          while :; do
+            rodada=$(( rodada + 1 ))
+            echo "::group::rodada $rodada ($(date -u +%H:%M) UTC)"
+            # O workflow do sitemap também comita na main: começa cada
+            # rodada da main de agora.
+            git pull --rebase --quiet || git rebase --abort || true
+            # Comit de uma rodada anterior que não conseguiu subir: sobe agora.
+            git status -sb | head -1 | grep -q ahead && git push --quiet || true
+
+            # Uma rodada que falha (catálogo de uma unidade fora do ar)
+            # não derruba as próximas: o arquivo anterior fica valendo.
+            if node scripts/gerar-estoque-rede.mjs; then
+              if git ls-files --error-unmatch dados/estoque-rede.json >/dev/null 2>&1 \
+                 && git diff --quiet -- dados/estoque-rede.json; then
+                echo "nada mudou"
+              else
+                git add dados/estoque-rede.json
+                git commit -m "Atualiza o estoque da rede [CF-Pages-Skip]"
+                for i in 1 2 3; do
+                  git push && break
+                  git pull --rebase --quiet
+                done
+              fi
+            else
+              echo "::warning::rodada $rodada falhou; tenta de novo em ${INTERVALO_MIN} min"
+              git checkout -- dados/estoque-rede.json 2>/dev/null || true
+            fi
+            echo "::endgroup::"
+
+            [ $(( SECONDS + INTERVALO_MIN * 60 )) -ge "$fim" ] && break
+            sleep $(( INTERVALO_MIN * 60 ))
           done
-          exit 1
