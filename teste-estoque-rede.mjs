@@ -1,10 +1,12 @@
-/* Estoque somado da rede no site único (aplicarEstoqueDaRede, script.js)
+/* Estoque da rede no site único (aplicarEstoqueDaRede, script.js)
 
    O que está sendo provado:
-     1. no endereço da rede, produto zerado na principal e com estoque em
-        outra unidade aparece DISPONÍVEL, com o estoque somado;
-     2. a mensagem do pedido diz à equipe de onde buscar o item que a
-        unidade que atende não tem — e não diz nada quando ela tem;
+     1. no endereço da rede, o cliente vê o estoque da UNIDADE QUE O
+        ATENDE, e não a soma das três (as lojas são longe: "buscar na
+        outra unidade" não é viável). Produto zerado na principal e com
+        estoque em outra fica esgotado para quem a principal atende, e
+        disponível quando o CEP troca para a unidade que tem;
+     2. trocar de unidade tira do carrinho o que a nova não tem;
      3. fora do site único (o site de cada farmácia) nada muda;
      4. arquivo de estoque velho (mais de um dia) é ignorado;
      5. o preço é o MAIOR da rede (aplicarPrecoDaRede): produto mais caro
@@ -98,29 +100,49 @@ const ler = (pagina, ean) => pagina.evaluate((ean) => {
 
 console.log("\n1. site único");
 {
-    const { pagina, contexto } = await abrir(`http://${REDE}:${porta}`);
+    const { pagina, contexto } = await abrir(`http://${REDE}:${porta}`,  ESTOQUE,
+        () => { try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} });
     const p = await ler(pagina, eanResgatado);
-    conferir("produto zerado na principal aparece disponível", p && p.temEstoque === true, JSON.stringify(p));
-    conferir("com o estoque somado das unidades", p && p.estoque === qtds[1] + qtds[2], JSON.stringify(p));
+    conferir("atendido pela principal: zerado nela, fica esgotado (nada de soma)",
+        p && p.temEstoque === false && p.estoque === 0, JSON.stringify(p));
     conferir("e o estoque de cada unidade guardado",
         p && p.por && p.por["prudente-01"] === qtds[1] && p.por["mb-jdsilvina"] === qtds[2], JSON.stringify(p));
 
-    const msg = await pagina.evaluate((ean) => {
-        const item = { ean, qtd: 1 };
-        const comoPrincipal = ondeBuscarNaRede(item);
-        LojaAtual.trocarUnidade("prudente-01");
-        const comoPrudente = ondeBuscarNaRede(item);
-        return { comoPrincipal, comoPrudente };
-    }, eanResgatado);
-    conferir("pedido atendido pela principal diz onde buscar",
-        /^Buscar na unidade: Prudente \(\d+\), Jardim Silvina \(\d+\)$/.test(msg.comoPrincipal), msg.comoPrincipal);
-    conferir("pedido atendido por quem tem: sem aviso", msg.comoPrudente === "", msg.comoPrudente);
-
-    const semMudanca = await pagina.evaluate(() => {
-        const p = produtos.find((x) => !x.estoquePorUnidade && x.temEstoque);
-        return p ? ondeBuscarNaRede({ ean: p.ean, qtd: 1 }) : "sem produto";
+    /* Um produto que só a principal tem, para ver o outro lado. */
+    const soPrincipal = await pagina.evaluate(() => {
+        const p = produtos.find((x) => x.estoquePorUnidade && x.estoquePorUnidade["mais-barato"] > 0
+            && !x.estoquePorUnidade["prudente-01"] && !x.encomenda)
+            || produtos.find((x) => !x.estoquePorUnidade && x.temEstoque && !x.encomenda);
+        return p && { codigo: p.codigo, ean: p.ean, nome: p.nome, temEstoque: p.temEstoque };
     });
-    conferir("produto que só a principal tem: sem aviso", semMudanca === "", semMudanca);
+    conferir("produto que a principal tem: disponível", soPrincipal && soPrincipal.temEstoque, JSON.stringify(soPrincipal));
+
+    /* Põe o da principal no carrinho e troca para a Prudente. */
+    const depois = await pagina.evaluate(({ ean, codigo }) => {
+        const p = produtos.find((x) => String(x.codigo) === String(codigo));
+        carrinho.push({ codigo: p.codigo, ean: p.ean, nome: p.nome, preco: p.preco, imagem: p.imagem, qtd: 1 });
+        LojaAtual.trocarUnidade("prudente-01");
+        const r = produtos.find((x) => String(x.ean) === ean);
+        const s = produtos.find((x) => String(x.codigo) === String(codigo));
+        return { resgatado: { estoque: r.estoque, temEstoque: r.temEstoque },
+                 soPrincipal: { estoque: s.estoque, temEstoque: s.temEstoque },
+                 noCarrinho: carrinho.some((i) => String(i.codigo) === String(codigo)),
+                 aviso: ondeBuscarNaRede({ ean, qtd: 1 }) };
+    }, { ean: eanResgatado, codigo: soPrincipal.codigo });
+    conferir("CEP troca para a Prudente: o produto que ela tem fica disponível, com o estoque DELA",
+        depois.resgatado.temEstoque === true && depois.resgatado.estoque === qtds[1], JSON.stringify(depois.resgatado));
+    conferir("e o que só a principal tem fica esgotado",
+        depois.soPrincipal.temEstoque === false, JSON.stringify(depois.soPrincipal));
+    conferir("e sai do carrinho", depois.noCarrinho === false, JSON.stringify(depois));
+    conferir("pedido atendido por quem tem: sem \"buscar na unidade\"", depois.aviso === "", depois.aviso);
+
+    const deVolta = await pagina.evaluate((ean) => {
+        LojaAtual.trocarUnidade("mais-barato");
+        const r = produtos.find((x) => String(x.ean) === ean);
+        return { estoque: r.estoque, temEstoque: r.temEstoque };
+    }, eanResgatado);
+    conferir("de volta à principal: esgotado de novo (trocar não acumula)",
+        deVolta.temEstoque === false && deVolta.estoque === 0, JSON.stringify(deVolta));
 
     const caro = await ler(pagina, eanMaisCaroFora);
     conferir("mais caro em outra unidade: sai pelo maior preço da rede",

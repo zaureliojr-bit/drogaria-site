@@ -1532,27 +1532,30 @@ function pedeReceita(p) {
 /* =========================
 🏬 ESTOQUE DA REDE (site único)
 ========================= */
-/* No site único das três unidades, o catálogo é o da principal — e o
-   estoque também era. Um produto zerado na Oliveira aparecia esgotado
-   mesmo com caixas na Prudente ou na Jardim Silvina: no dia em que isto
-   entrou, eram 4.324 produtos.
+/* No site único das três unidades, o catálogo é o da principal. Quem
+   ENTREGA, porém, é a unidade que o CEP do cliente escolheu (rede.js).
 
-   O arquivo abaixo é gerado a cada duas horas pelo GitHub
-   (scripts/gerar-estoque-rede.mjs) com o estoque de cada unidade por
-   EAN. Aqui ele vira:
+   Até 22/12/2026 o site mostrava a SOMA das três: o cliente via
+   "disponível" um produto que só a Casa Grande tinha, o pedido caía na
+   unidade dele e a mensagem dizia "Buscar na unidade: Casa Grande (8)".
+   As lojas são longe uma da outra; ir buscar não é viável. Decisão da
+   loja: cada cliente vê e compra só o que a unidade que o atende tem.
 
-     p.estoque            = o da principal (do catálogo) + o das outras
-     p.estoquePorUnidade  = { slug: quantidade }, para a mensagem do
-                            pedido dizer à equipe onde buscar o item
+   O arquivo abaixo é gerado pelo GitHub (scripts/gerar-estoque-rede.mjs)
+   com o estoque de cada unidade por EAN — só dos produtos que têm
+   estoque em alguma unidade além da principal. Aqui ele vira:
 
-   Aplicado DEPOIS do cache, a cada carregamento, como as promoções:
-   estoque muda o dia todo, e congelá-lo no cache do catálogo seria
-   mostrar o de ontem.
+     p.estoque            = o da unidade que atende
+     p.estoquePorUnidade  = { slug: quantidade }
 
-   Só no site único (LojaAtual.rede()). Fora dele — o site de cada
-   farmácia, outra farmácia da plataforma — não muda nada. Arquivo fora
-   do ar, de outra rede ou com mais de um dia: ignorado, e vale o estoque
-   da principal, que é o comportamento de antes. */
+   Unidade que atende = a principal: vale o catálogo (mais novo que o
+   arquivo). Outra unidade: vale o arquivo, e produto que não está nele
+   é zero lá (o arquivo traz todo produto que essa unidade tem).
+
+   Aplicado DEPOIS do cache, a cada carregamento, e de novo quando o CEP
+   troca a unidade (evento "unidadeTrocada"). Só no site único
+   (LojaAtual.rede()). Arquivo fora do ar, de outra rede ou com mais de
+   um dia: ignorado, e vale o estoque da principal, como antes. */
 const ESTOQUE_REDE_URL =
   "https://raw.githubusercontent.com/zaureliojr-bit/drogaria-site/main/dados/estoque-rede.json";
 const ESTOQUE_REDE_VALIDADE_MS = 26 * 60 * 60 * 1000;
@@ -1585,25 +1588,62 @@ async function aplicarEstoqueDaRede(lista) {
   ESTOQUE_REDE = dados;
 
   aplicarPrecoDaRede(lista, dados.precos);
+  aplicarEstoqueDaUnidade(lista);
+}
+
+/* O estoque da unidade que atende, a partir do arquivo já carregado.
+   Idempotente: guarda o estoque do catálogo (o da principal) em
+   _estoqueCatalogo e sempre parte dele — roda de novo a cada troca de
+   unidade sem acumular. */
+function aplicarEstoqueDaUnidade(lista) {
+  if (!ESTOQUE_REDE || typeof LojaAtual === "undefined") return;
+  const dados = ESTOQUE_REDE;
+  const atende = LojaAtual.slug();
+  const indice = dados.unidades.indexOf(atende);
+  if (indice < 0) return;   // unidade fora do arquivo: fica como está
 
   for (const p of lista) {
-    const q = dados.estoque[String(p.ean || "").replace(/\D/g, "")];
-    if (!Array.isArray(q) || p.encomenda) continue;
+    if (p.encomenda) continue;
+    if (!("_estoqueCatalogo" in p)) p._estoqueCatalogo = p.estoque;
 
-    /* A principal vem do CATÁLOGO, que é mais novo que este arquivo
-       quando os dois divergem; o arquivo só soma o que é das outras. */
-    const daPrincipal = numeroDeEstoque(p.estoque);
+    const q = dados.estoque[String(p.ean || "").replace(/\D/g, "")];
+    const daPrincipal = numeroDeEstoque(p._estoqueCatalogo);
+
     const porUnidade = {};
     dados.unidades.forEach((u, i) => {
-      porUnidade[u] = i === 0 ? (daPrincipal ?? (q[0] || 0)) : (q[i] || 0);
+      porUnidade[u] = i === 0 ? (daPrincipal ?? (Array.isArray(q) ? q[0] || 0 : null)) : (Array.isArray(q) ? q[i] || 0 : 0);
     });
-    const total = Object.values(porUnidade).reduce((a, b) => a + b, 0);
-
     p.estoquePorUnidade = porUnidade;
-    p.estoque = total;
-    p.temEstoque = temEstoqueDe(total);
+
+    /* Na principal vale o catálogo, como ele veio (campo ausente segue
+       "não sei", que vale como disponível — ver temEstoqueDe). Nas
+       outras, o arquivo é a única fonte: fora dele é zero. */
+    const daUnidade = indice === 0 ? p._estoqueCatalogo : porUnidade[atende];
+    p.estoque = daUnidade;
+    p.temEstoque = temEstoqueDe(daUnidade);
   }
 }
+
+/* O CEP trocou a unidade: o que ela tem é outro. Reaplica, tira do
+   carrinho o que ela não tem e redesenha o que estiver na tela. */
+document.addEventListener("unidadeTrocada", () => {
+  if (!ESTOQUE_REDE || typeof produtos === "undefined" || !produtos.length) return;
+  aplicarEstoqueDaUnidade(produtos);
+
+  const antes = carrinho.map(i => i.nome);
+  reconciliarCarrinho({ silencioso: true });
+  const sairam = antes.filter(n => !carrinho.some(i => i.nome === n));
+  if (sairam.length) {
+    toast(sairam.length === 1
+      ? `${sairam[0]} não tem na unidade que atende seu endereço e saiu do carrinho`
+      : `${sairam.length} itens não têm na unidade que atende seu endereço e saíram do carrinho`);
+  }
+
+  if (el("produtos")) { maisVendidos = escolherDestaques(); aplicarFiltro(); renderMaisVendidos(); }
+  renderCarrinho();
+  atualizarTotais();
+  document.dispatchEvent(new CustomEvent("estoqueDaUnidadeMudou"));
+});
 
 /* PREÇO DA REDE: o maior das três unidades.
 
@@ -1657,7 +1697,9 @@ function aplicarPrecoDaRede(lista, precos) {
 }
 
 /* Para a equipe da unidade que atende: o item que ELA não tem, e onde
-   tem. Vazio quando a própria unidade tem, ou fora do site único. */
+   tem. Desde que o site vende só o estoque da unidade, isto quase nunca
+   aparece — fica para o caso de o arquivo envelhecer entre o carrinho e
+   o pedido. Vazio quando a própria unidade tem, ou fora do site único. */
 function ondeBuscarNaRede(item) {
   if (!ESTOQUE_REDE || typeof LojaAtual === "undefined") return "";
   const ean = String(item.ean || "").replace(/\D/g, "");
@@ -2088,7 +2130,7 @@ function escolherDestaques(quantos = 12) {
 
 /* O catálogo é reimportado do FarmaxPDV; o carrinho fica no navegador.
    Sem isto, quem volta depois de um reajuste vê (e pede) o preço antigo. */
-function reconciliarCarrinho() {
+function reconciliarCarrinho({ silencioso = false } = {}) {
   if (!carrinho.length) return;
 
   const antes = carrinho.length;
@@ -2122,6 +2164,7 @@ function reconciliarCarrinho() {
   const removidos = antes - carrinho.length;
   if (removidos || mudouPreco || cortouQtd) {
     salvar();
+    if (silencioso) return;
     const partes = [];
     if (mudouPreco) partes.push(`${mudouPreco} ${mudouPreco > 1 ? "preços atualizados" : "preço atualizado"}`);
     if (cortouQtd) partes.push(`${cortouQtd} ${cortouQtd > 1 ? "quantidades ajustadas" : "quantidade ajustada"} ao estoque`);

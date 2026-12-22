@@ -602,3 +602,11 @@ async function initProdutoPage() {
 }
 
 document.addEventListener("DOMContentLoaded", initProdutoPage);
+
+/* Site único: o CEP trocou a unidade que atende e o estoque dela é
+   outro (ver aplicarEstoqueDaUnidade no script.js). O botão de comprar
+   tem de dizer o que ESTA unidade tem. */
+document.addEventListener("estoqueDaUnidadeMudou", () => {
+  const produto = produtoPedidoNaURL();
+  if (produto) renderProdutoDetalhe(produto);
+});
