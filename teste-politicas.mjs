@@ -271,11 +271,12 @@ console.log("\n4. os links do rodapé chegam a algum lugar");
         const links = await pagina.$$eval(".rodape-politicas a",
             (as) => as.map((a) => new URL(a.href).pathname + new URL(a.href).hash));
         conferir(`${pagina_} tem os três links de política`,
-            links.length === 3
+            links.filter((l) => l.startsWith("/politicas")).length === 3
             && links.includes("/politicas#privacidade")
             && links.includes("/politicas#termos")
             && links.includes("/politicas#trocas"),
             JSON.stringify(links));
+        conferir(`${pagina_} tem o Trabalhe conosco`, links.includes("/trabalhe-conosco"), JSON.stringify(links));
     }
 
     await contexto.close();

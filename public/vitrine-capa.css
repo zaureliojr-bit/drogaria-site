@@ -213,7 +213,7 @@
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   max-width: var(--vitrine-largura);
   margin: -54px auto 0;
   width: calc(100% - 2 * var(--vitrine-margem));
@@ -540,12 +540,15 @@
     padding: 2px 0;
     font-size: 10.5px;
     letter-spacing: -.02em;
-    white-space: nowrap;
+    /* Com seis itens ("Vagas" entrou), "Categorias" e "Quem somos"
+       encostavam um no outro: o rótulo comprido quebra em duas linhas. */
+    white-space: normal;
+    text-align: center;
+    line-height: 1.15;
   }
 
-  /* "Início" sai no celular: a barra de abas do rodapé já tem, e com
-     cinco itens os rótulos cabem inteiros. */
-  .menu-icones { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  /* "Início" sai no celular: a barra de abas do rodapé já tem. */
+  .menu-icones { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .menu-icone[href="/"]:not([data-acao]):not([data-abrir]) { display: none; }
 
   .menu-icone-bola { width: 40px; height: 40px; }
