@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Trabalhe conosco: vagas nas unidades da Drogaria Mais Barato. Envie seu currículo pelo WhatsApp.">
+<title>Trabalhe conosco</title>
+<meta name="theme-color" content="#242490">
+<link rel="icon" type="image/png" href="/logo.png">
+<link rel="apple-touch-icon" href="/icone-180.png">
+<link rel="manifest" href="/manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/visual-premium.css">
+</head>
+
+<body>
+
+<!-- 🎨 SPRITE DE ÍCONES — só os três que esta página usa -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="ic-cart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.6 8.8 11.3 3.8"/><path d="M15.4 8.8 12.7 3.8"/><path d="M2.8 8.8h18.4l-1.6 9.5a2.2 2.2 0 0 1-2.2 1.9H6.6a2.2 2.2 0 0 1-2.2-1.9z"/></symbol>
+    <symbol id="ic-chevron-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 5 8 12 15 19"/></symbol>
+    <symbol id="ic-whats" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12.04 2c-5.5 0-9.96 4.46-9.96 9.96 0 1.76.46 3.45 1.34 4.95L2 22l5.22-1.37a9.9 9.9 0 0 0 4.82 1.24h.01c5.5 0 9.96-4.46 9.96-9.96S17.54 2 12.04 2zm5.8 14.06c-.24.68-1.42 1.31-1.96 1.36-.5.05-.98.24-3.3-.69-2.78-1.1-4.54-3.95-4.68-4.13-.13-.18-1.11-1.48-1.11-2.82s.7-2 .95-2.28c.25-.27.54-.34.72-.34l.52.01c.17.01.39-.06.61.47.23.55.77 1.9.84 2.04.07.14.11.3.02.48-.09.18-.14.29-.27.45l-.4.47c-.14.13-.28.28-.12.55.16.27.71 1.17 1.52 1.9 1.04.93 1.92 1.21 2.19 1.35.27.14.43.11.59-.07.16-.18.68-.79.86-1.07.18-.27.36-.22.61-.13.25.09 1.58.75 1.85.88.27.14.45.2.52.32.07.11.07.64-.17 1.32z"/></symbol>
+  </defs>
+</svg>
+
+<header class="header" role="banner">
+  <div class="header-left">
+    <a class="btn-voltar" href="/index.html" aria-label="Voltar para a loja">
+      <svg class="ic" width="18" height="18" aria-hidden="true"><use href="#ic-chevron-left"></use></svg>
+    </a>
+    <a href="/index.html" aria-label="Página inicial da loja">
+      <img src="/logo.png" class="logo logo-clicavel" data-loja="logo" alt="Logotipo da farmácia" width="106" height="40">
+    </a>
+  </div>
+
+  <!-- Sem contador: esta página não carrega o script.js (seria baixar o
+       catálogo inteiro para ler um texto), e um "0 / R$ 0,00" parado no
+       topo faria o cliente pensar que o carrinho esvaziou. O link
+       continua, que é o que importa aqui. -->
+  <a class="header-carrinho" href="/carrinho.html" aria-label="Ver carrinho de compras">
+    <svg class="ic" width="16" height="16" aria-hidden="true"><use href="#ic-cart"></use></svg>
+    <span>Carrinho</span>
+  </a>
+</header>
+
+<main class="pagina-politicas pagina-vagas">
+
+  <h1>Trabalhe conosco</h1>
+
+  <p>Quer fazer parte da equipe da Drogaria Mais Barato? Preencha abaixo e
+     toque em <strong>Enviar pelo WhatsApp</strong>: a conversa abre pronta,
+     é só anexar o seu currículo (PDF ou foto) e mandar.</p>
+
+  <!-- Nada é gravado pelo site: o formulário só monta a mensagem do
+       WhatsApp. Por isso não há servidor, banco nem cadastro — e nenhum
+       dado de candidato guardado sem necessidade (LGPD). -->
+  <form id="formVagas" class="form-vagas" novalidate>
+
+    <label class="vagas-campo">
+      <span>Seu nome</span>
+      <input type="text" name="nome" autocomplete="name" required maxlength="80">
+    </label>
+
+    <label class="vagas-campo">
+      <span>Seu WhatsApp</span>
+      <input type="tel" name="telefone" autocomplete="tel" inputmode="tel" required maxlength="20" placeholder="(11) 90000-0000">
+    </label>
+
+    <label class="vagas-campo">
+      <span>Vaga de interesse</span>
+      <select name="vaga" required>
+        <option value="">Escolha uma vaga</option>
+        <option>Atendente / Balconista</option>
+        <option>Farmacêutico(a)</option>
+        <option>Caixa</option>
+        <option>Estoque / Repositor(a)</option>
+        <option>Entregador(a) / Motoboy</option>
+        <option>Perfumaria / Dermocosméticos</option>
+        <option>Outra</option>
+      </select>
+    </label>
+
+    <label class="vagas-campo">
+      <span>Unidade de preferência</span>
+      <select name="unidade">
+        <option>Qualquer unidade</option>
+        <option>Parque São Bernardo</option>
+        <option>Casa Grande</option>
+        <option>Jardim Silvina</option>
+      </select>
+    </label>
+
+    <label class="vagas-campo">
+      <span>Conte um pouco sobre você <small>(opcional)</small></span>
+      <textarea name="mensagem" rows="4" maxlength="600" placeholder="Experiência, disponibilidade de horário, bairro onde mora..."></textarea>
+    </label>
+
+    <p class="vagas-erro" id="vagasErro" role="alert" hidden></p>
+
+    <button type="submit" class="btn-vagas">
+      <svg class="ic" width="18" height="18" aria-hidden="true"><use href="#ic-whats"></use></svg>
+      Enviar pelo WhatsApp
+    </button>
+
+    <p class="vagas-nota">Seus dados não ficam guardados no site: eles vão só na
+       mensagem que você mesmo envia pelo WhatsApp.</p>
+  </form>
+
+  <!-- Contato da loja, preenchido pelo loja.js: é o destino quando a rede
+       ainda não tem um WhatsApp só para vagas (ver trabalhe-conosco.js). -->
+  <a data-loja="whatsapp" href="https://wa.me/5511925190101" hidden aria-hidden="true" tabindex="-1"></a>
+
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<footer class="rodape" role="contentinfo">
+  <div class="rodape-container">
+    <p><strong data-loja="identificacao">Drogaria Mais Barato · CNPJ 37.925.108/0001-03</strong></p>
+    <p data-loja="endereco">Rua Almeida Leme 07 – Loja 1, Parque São Bernardo, São Bernardo do Campo – SP, CEP 09761-170</p>
+    <p><span data-loja="responsavel">Farmacêutica responsável: Dra. Laís Carvalho da Silva – CRF 122886</span><br>
+       <span data-loja="autorizacao">Autorização: Processo 25351.507967/2022-82 · MS 7.89888-2</span></p>
+    <p>Antibióticos e medicamentos controlados somente com receita — Portaria nº 344, Ministério da Saúde.</p>
+    <p data-loja="contato">Fale com a gente: WhatsApp (11) 92519-0101</p>
+    <p class="rodape-politicas">
+      <a href="/politicas#privacidade">Privacidade</a> ·
+      <a href="/politicas#termos">Termos de uso</a> ·
+      <a href="/politicas#trocas">Trocas e devoluções</a> ·
+      <a href="/trabalhe-conosco">Trabalhe conosco</a>
+    </p>
+  </div>
+</footer>
+
+<!-- De qual farmácia é esta página. Sem ele, a política de uma filial
+     mostraria o CNPJ e a licença sanitária da farmácia principal. -->
+<script src="/lojaAtual.js" defer></script>
+<script src="/loja.js" defer></script>
+<script src="/abas.js" defer></script>
+<script src="/trabalhe-conosco.js" defer></script>
+</body>
+</html>
