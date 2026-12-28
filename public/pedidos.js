@@ -230,7 +230,8 @@
             (i.codigo && i.ean ? " · " : "") + (i.ean ? "EAN " + esc(i.ean) : "") + "</div>" +
         "</td></tr>";
     }).join("");
-    return '<div class="f-num">' + esc(p.ref) + "</div>" +
+    return '<div class="f-origem">Pedido Site</div>' +
+      '<div class="f-num">' + esc(p.ref) + "</div>" +
       '<div class="f-tipo">' + (entrega ? "Entrega" : "Retirada no balcão") + "</div>" +
       '<div class="f-linha"><span>' + esc(quando) + "</span><span>" + esc($("nomeLoja").textContent) + "</span></div>" +
       '<div class="f-bloco"><b>' + esc(p.cliente || "(sem nome)") + "</b>" +
