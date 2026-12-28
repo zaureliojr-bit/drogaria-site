@@ -9,7 +9,7 @@
    PARA ONDE VAI: WHATSAPP_VAGAS, com DDI e DDD, só números
    (ex.: "5511999999999"). Vazio, vai para o WhatsApp de atendimento da
    unidade (o link data-loja="whatsapp" que o loja.js preenche). */
-const WHATSAPP_VAGAS = "";
+const WHATSAPP_VAGAS = "5511992801856"; // +55 11 99280-1856
 
 (function () {
   const form = document.getElementById("formVagas");
