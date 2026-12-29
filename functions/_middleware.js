@@ -40,6 +40,7 @@
    ===================================================================== */
 
 import { montarVitrine } from "./_vitrine.js";
+import { lojaDoDominioProprio, comMetaDaLoja } from "./_dominios.js";
 import { montarPaginaProduto, dadosDaLoja, porteiro } from "./_paginaProduto.js";
 import {
     REDE, ehHostDaRede, hostsDaRede, ehUnidade, unidadeDoSubdominio,
@@ -116,6 +117,17 @@ export async function onRequest(contexto) {
         return atenderRede(contexto, url, caminho);
     }
 
+    /* Domínio próprio de farmácia cliente (DOMINIOS_PROPRIOS, ver
+       _dominios.js). O www leva para o endereço sem www, mesmo caminho;
+       o painel fica de fora, como nos subdomínios. */
+    const propria = lojaDoDominioProprio(request, env);
+    if (propria && propria.www && !/^\/painel(\.html)?(\/|$)/.test(caminho)) {
+        return Response.redirect(new URL(url.pathname + url.search, "https://" + propria.oficial).href, 301);
+    }
+    if (propria) {
+        return comMetaDaLoja(await atenderLoja(contexto, url, caminho, propria.slug), propria.slug);
+    }
+
     const loja = lojaDoEndereco(request, env);
 
     /* Os três subdomínios antigos, depois que o site único estiver no
@@ -139,6 +151,13 @@ export async function onRequest(contexto) {
     /* O caminho de 100% do tráfego de hoje: não é subdomínio de loja,
        segue para o arquivo ou para a rota de sempre. */
     if (!loja) return next();
+
+    return atenderLoja(contexto, url, caminho, loja);
+}
+
+/* O endereço de UMA farmácia: subdomínio dela ou domínio próprio. */
+async function atenderLoja(contexto, url, caminho, loja) {
+    const { request, env, next } = contexto;
 
     if (loja === "prudente-01" && prefixoDoEndereco(request, env) === "mb-prudente"
         && (caminho === "/painel" || caminho === "/painel.html") && !url.searchParams.has("filial")) {
