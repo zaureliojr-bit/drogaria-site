@@ -71,8 +71,15 @@
     </label>
 
     <label class="vagas-campo">
+      <span>Unidade</span>
+      <select name="unidade" id="vagasUnidade" required>
+        <option value="">Carregando unidades…</option>
+      </select>
+    </label>
+
+    <label class="vagas-campo">
       <span>Vaga de interesse</span>
-      <select name="vaga" required>
+      <select name="vaga" id="vagasVaga" required>
         <option value="">Escolha uma vaga</option>
         <option>Atendente / Balconista</option>
         <option>Farmacêutico(a)</option>
@@ -81,16 +88,6 @@
         <option>Entregador(a) / Motoboy</option>
         <option>Perfumaria / Dermocosméticos</option>
         <option>Outra</option>
-      </select>
-    </label>
-
-    <label class="vagas-campo">
-      <span>Unidade de preferência</span>
-      <select name="unidade">
-        <option>Qualquer unidade</option>
-        <option>Parque São Bernardo</option>
-        <option>Casa Grande</option>
-        <option>Jardim Silvina</option>
       </select>
     </label>
 
@@ -110,8 +107,8 @@
        mensagem que você mesmo envia pelo WhatsApp.</p>
   </form>
 
-  <!-- Contato da loja, preenchido pelo loja.js: é o destino quando a rede
-       ainda não tem um WhatsApp só para vagas (ver trabalhe-conosco.js). -->
+  <!-- Contato da loja, preenchido pelo loja.js: reserva para quando o
+       cadastro das unidades não carregar (ver trabalhe-conosco.js). -->
   <a data-loja="whatsapp" href="https://wa.me/5511925190101" hidden aria-hidden="true" tabindex="-1"></a>
 
 </main>

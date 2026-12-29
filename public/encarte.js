@@ -17,6 +17,7 @@
 
   function mostrarVazio() {
     el("encarteCarregando").hidden = true;
+    el("encarteConteudo").hidden = true;
     el("encarteVazio").hidden = false;
   }
 
@@ -44,6 +45,7 @@
     `).join("");
 
     el("encarteCarregando").hidden = true;
+    el("encarteVazio").hidden = true;
     el("encarteConteudo").hidden = false;
   }
 
@@ -51,7 +53,7 @@
     if (typeof API_PEDIDOS_D1 === "undefined" || !API_PEDIDOS_D1) return mostrarVazio();
 
     try {
-      const resposta = await fetch(LojaAtual.apiRede(API_PEDIDOS_D1, "/encarte"), { cache: "no-cache" });
+      const resposta = await fetch(LojaAtual.api(API_PEDIDOS_D1, "/encarte"), { cache: "no-cache" });
       if (!resposta.ok) throw new Error("HTTP " + resposta.status);
 
       const { encarte } = await resposta.json();
@@ -71,5 +73,7 @@
   }
 
   document.addEventListener("DOMContentLoaded", carregar);
+  /* O encarte é da unidade que atende: trocou a unidade, troca o encarte. */
+  document.addEventListener("unidadeTrocada", carregar);
 
 })();

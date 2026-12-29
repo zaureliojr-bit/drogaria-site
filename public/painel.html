@@ -1167,9 +1167,9 @@
 </dialog>
 <div class="painel-topo">
   <div class="painel-marca">
-    <img src="drogalink.svg" alt="" width="34" height="34">
+    <img src="drogalink.svg" alt="" width="34" height="34" id="marcaTopoLogo">
     <div>
-      <h1>DrogaLink</h1>
+      <h1 id="marcaTopoNome">DrogaLink</h1>
       <!-- O nome da farmácia continua aqui, e isso não é detalhe: é o
            que evita o erro mais caro deste painel — mexer na loja
            errada achando que está na sua. A marca é de quem fez o
@@ -1192,7 +1192,7 @@
   <div id="login" class="entrar" style="display:none;">
     <img src="drogalink.svg" alt="DrogaLink" class="login-marca" width="56" height="56">
     <h2>Painel DrogaLink</h2>
-    <p>Escolha a filial e digite a senha dela.</p>
+    <p>Entre com o e-mail cadastrado no perfil da sua loja e a senha dela.</p>
     <div id="erroLogin"></div>
     <!-- A filial vem ANTES da senha porque é ela que decide qual senha
          vale: cada farmácia tem a sua. Na ordem inversa, quem administra
@@ -1202,8 +1202,11 @@
 
          Em branco é a farmácia principal, que é o caso de quem tem uma
          loja só. -->
-    <input type="text" id="lojaLogin" placeholder="Filial (deixe em branco para a principal)"
-           autocomplete="off" spellcheck="false">
+    <!-- O e-mail do perfil da loja é quem diz QUAL farmácia está
+         entrando (a senha confere contra a dela). Quem administra a rede
+         ainda pode digitar o apelido da filial aqui, como antes. -->
+    <input type="email" id="lojaLogin" placeholder="E-mail da loja"
+           autocomplete="username" inputmode="email" spellcheck="false">
     <input type="password" id="senha" placeholder="Senha do painel" autocomplete="current-password">
     <button id="btnEntrar">Entrar</button>
   </div>
@@ -1213,8 +1216,8 @@
     <button type="button" id="painelMenuFundo" class="painel-menu-fundo" aria-label="Fechar menu" hidden></button>
     <aside id="painelSidebar" class="painel-sidebar" aria-label="Navegação do painel">
       <div class="painel-sidebar-cabecalho">
-        <strong>DrogaLink</strong>
-        <small>Painel administrativo</small>
+        <strong id="marcaMenuNome">DrogaLink</strong>
+        <small id="marcaMenuSub">Painel administrativo</small>
         <button type="button" id="fecharMenuPainel" class="painel-menu-fechar" aria-label="Fechar menu">×</button>
       </div>
       <nav class="abas" id="abas" aria-label="Módulos">
@@ -1232,8 +1235,8 @@
 <div class="menu-grupo" data-menu-grupo="marketing">
 <button type="button" class="menu-grupo-toggle" aria-expanded="false" aria-controls="menu-grupo-marketing"><svg class="menu-grupo-icone" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6h4l11 5V4L7 9H3zM7 15l2 6h3l-2-5M21 9v6"/></svg><span class="menu-grupo-nome">Marketing</span><span class="menu-grupo-seta" aria-hidden="true"></span></button>
 <div class="menu-grupo-itens" id="menu-grupo-marketing" hidden><button data-aba="marketing" data-so-dono>Marketing</button>
-<button data-aba="banners" data-so-dono>Banners</button>
-<button data-aba="encarte" data-so-dono>Encarte</button>
+<button data-aba="banners">Banners</button>
+<button data-aba="encarte">Encarte</button>
 <button data-aba="reativacao">Reativação</button>
 <button data-aba="radio" data-so-dono hidden>Rádio</button></div></div>
 <div class="menu-grupo" data-menu-grupo="produtos">
@@ -1647,9 +1650,9 @@
              pedia a coordenada. -->
         <div class="campo-duplo">
           <label class="campo">
-            <span>E-mail de contato</span>
+            <span>E-mail da loja</span>
             <input type="email" id="novaEmail" maxlength="120" placeholder="contato@farmacia.com.br">
-            <small>Aparece no rodapé do site, como canal de atendimento.</small>
+            <small>É com ele que a loja entra no painel (junto com a senha dela). Também aparece no rodapé do site, como canal de atendimento.</small>
           </label>
           <label class="campo">
             <span>Telefone fixo (opcional)</span>
@@ -1710,6 +1713,19 @@
             </select>
             <small>O indicador de Aberto/Fechado usa o relógio da loja,
                    não o de quem está olhando.</small>
+          </label>
+        </div>
+
+        <div class="campo-duplo">
+          <label class="campo">
+            <span>WhatsApp de vagas (opcional)</span>
+            <input type="tel" id="novaWhatsVagas" maxlength="24" placeholder="(11) 90000-0000">
+            <small>Para onde vão as candidaturas do "Trabalhe conosco" desta loja. Vazio: vão para o WhatsApp da loja.</small>
+          </label>
+          <label class="campo">
+            <span>Vagas abertas (opcional)</span>
+            <textarea id="novaVagas" rows="4" maxlength="1300" placeholder="Uma por linha. Ex.:&#10;Atendente / Balconista&#10;Farmacêutico(a)"></textarea>
+            <small>Uma vaga por linha. Vazio: o site mostra a lista padrão.</small>
           </label>
         </div>
 
@@ -2849,6 +2865,11 @@ let dias = 30;
    slug de outra farmácia com a senha errada não entra. */
 let lojaAtual = sessionStorage.getItem("painelLoja") || "";
 
+/* O e-mail digitado no login. Vai no cabeçalho só até a sessão dizer
+   qual loja ele abre; dali em diante vale o apelido (lojaAtual), como
+   sempre — e o e-mail sai do aparelho. */
+let emailLogin = sessionStorage.getItem("painelEmail") || "";
+
 /* O nome como a farmácia se chama, para entrar no texto do anúncio
    montado na aba Marketing. */
 let lojaNome = "";
@@ -2869,7 +2890,7 @@ const comprasNomes={prudente:"Prudente","jd-silvina":"Menezes",oliveira:"Oliveir
 function cabecalhos(extra = {}) {
   return {
     "X-Painel-Key": senha,
-    ...(lojaAtual ? { "X-Painel-Loja": lojaAtual } : {}),
+    ...(lojaAtual ? { "X-Painel-Loja": lojaAtual } : (emailLogin ? { "X-Painel-Email": emailLogin } : {})),
     ...extra
   };
 }
@@ -5294,13 +5315,15 @@ async function tentar() {
          dois de propósito. Sem soltar, quem digitou o apelido errado
          ficaria preso tentando a senha certa para sempre. */
       sessionStorage.removeItem("painelLoja");
+      sessionStorage.removeItem("painelEmail");
       lojaAtual = "";
+      emailLogin = "";
     }
     let recado;
     if (erro.espera) {
       recado = erro.message;
     } else if (erro.message === "SENHA") {
-      recado = "Senha incorreta.";
+      recado = "E-mail ou senha incorretos.";
     } else if (erro.message.startsWith("ROTA:")) {
       recado = `O worker de pedidos ainda não tem a rota ${erro.message.slice(5)}. ` +
                "Publique a versão nova do worker no Cloudflare e recarregue esta página.";
@@ -5318,6 +5341,7 @@ el("btnSair").addEventListener("click", async () => {
   souDono=false;
   sessionStorage.removeItem("painelKey");
   sessionStorage.removeItem("painelLoja");
+  sessionStorage.removeItem("painelEmail");
   el("senha").value = "";
   location.reload();
 });
@@ -5330,9 +5354,19 @@ el("btnEntrar").addEventListener("click", () => {
   /* O apelido da filial, se quem entrou digitou um. Vazio volta para a
      principal — senão, quem errou o apelido ficaria preso numa filial
      inexistente sem entender por que a senha "parou de funcionar". */
-  lojaAtual = (el("lojaLogin").value || "").trim().toLowerCase().replace(/[^a-z0-9-]/g, "");
-  if (lojaAtual) sessionStorage.setItem("painelLoja", lojaAtual);
-  else sessionStorage.removeItem("painelLoja");
+  const digitado = (el("lojaLogin").value || "").trim().toLowerCase();
+  if (digitado.includes("@")) {
+    emailLogin = digitado;
+    lojaAtual = "";
+    sessionStorage.setItem("painelEmail", emailLogin);
+    sessionStorage.removeItem("painelLoja");
+  } else {
+    emailLogin = "";
+    sessionStorage.removeItem("painelEmail");
+    lojaAtual = digitado.replace(/[^a-z0-9-]/g, "");
+    if (lojaAtual) sessionStorage.setItem("painelLoja", lojaAtual);
+    else sessionStorage.removeItem("painelLoja");
+  }
 
   /* Aqui, e só aqui, porque os dois exigem um gesto do usuário: o
      navegador não deixa tocar som nem pedir permissão de aviso sem um
@@ -8485,8 +8519,37 @@ function mostrarQuemESoQueHoras() {
   const hora = "atualizado às " + new Date().toLocaleTimeString("pt-BR",
     { hour: "2-digit", minute: "2-digit" });
 
-  el("atualizado").textContent = lojaNome ? `${lojaNome} · ${hora}` : hora;
+  /* O nome da loja já está no título do topo (mostrarMarcaDaLoja). */
+  el("atualizado").textContent = hora;
 
+}
+
+/* A cara da loja que entrou: o logotipo e o nome dela no topo e no
+   menu, no lugar da marca DrogaLink. Vem do cadastro público (/loja),
+   o mesmo que o site usa. Sem logotipo cadastrado, fica o da DrogaLink
+   e só o nome muda. */
+async function mostrarMarcaDaLoja(slug) {
+  if (lojaNome) {
+    el("marcaTopoNome").textContent = lojaNome;
+    el("marcaMenuNome").textContent = lojaNome;
+    el("marcaMenuSub").textContent = "Painel da loja · DrogaLink";
+  }
+  if (!slug) return;
+  try {
+    const r = await fetch(API + "/loja?loja=" + encodeURIComponent(slug));
+    if (!r.ok) return;
+    const dados = await r.json();
+    const logo = dados.visual && dados.visual.logo;
+    const img = el("marcaTopoLogo");
+    if (logo && /^https:\/\//.test(logo)) {
+      img.onerror = () => { img.onerror = null; img.src = "drogalink.svg"; };
+      img.src = logo;
+      img.alt = lojaNome;
+      img.style.objectFit = "contain";
+    } else {
+      img.src = "drogalink.svg";
+    }
+  } catch (e) { /* sem logotipo: segue a marca padrão */ }
 }
 
 async function carregarSessao() {
@@ -8498,8 +8561,15 @@ async function carregarSessao() {
     el("publicarLoteCupom").hidden = !souDono;
     el("publicarLoteBanner").hidden = !souDono;
     el("publicarLoteEncarte").hidden = !souDono;
-    if (s.loja && s.loja.slug) lojaAtual = s.loja.slug;
+    if (s.loja && s.loja.slug) {
+      lojaAtual = s.loja.slug;
+      /* Entrou pelo e-mail: daqui em diante vale o apelido que ele abriu. */
+      sessionStorage.setItem("painelLoja", lojaAtual);
+      sessionStorage.removeItem("painelEmail");
+      emailLogin = "";
+    }
     if (s.loja && s.loja.nome) lojaNome = s.loja.nome;
+    mostrarMarcaDaLoja(s.loja && s.loja.slug);
     el("botaoAbaLojas").hidden = !souDono;
     el("seletorFilialTopo").hidden = !souDono;
     el("btnRedeTopo").hidden = !souDono;
@@ -9034,6 +9104,8 @@ async function criarFilial() {
         whatsapp: whatsappDaFilial(),
         chavePix: el("novaPix").value.trim(),
         email: el("novaEmail").value,
+        whatsappVagas: el("novaWhatsVagas").value,
+        vagas: el("novaVagas").value,
         telefone: el("novaTelefone").value,
         farmaceutico: el("novaFarmaceutico").value,
         crf: el("novaCrf").value,
@@ -9109,6 +9181,8 @@ const CAMPOS_FILIAL = [
   ["novaWhats",         "whatsapp",          "whatsapp"],
   ["novaPix",           "chavePix",          "chave_pix"],
   ["novaEmail",         "email",             "email"],
+  ["novaWhatsVagas",    "whatsappVagas",     "whatsapp_vagas"],
+  ["novaVagas",         "vagas",             "vagas"],
   ["novaTelefone",      "telefone",          "telefone"],
   ["novaFarmaceutico",  "farmaceutico",      "farmaceutico"],
   ["novaCrf",           "crf",               "crf"],
@@ -9354,7 +9428,8 @@ async function trocarModoDaFilial() {
       const campo = el(id);
       if (!campo) return;
       const valor = loja[coluna];
-      campo.value = valor === null || valor === undefined ? "" : String(valor);
+      campo.value = valor === null || valor === undefined ? ""
+        : Array.isArray(valor) ? valor.join("\n") : String(valor);
     });
 
     montarLinhasDeHorario(horario);

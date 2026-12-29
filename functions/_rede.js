@@ -15,11 +15,14 @@
 
    O QUE É DA REDE E O QUE É DA UNIDADE
 
-   Decisão do dono: o preço é igual nas três. Então:
+   Decisão do dono: o preço de tabela é igual nas três. Então:
 
-     da REDE (loja principal)   catálogo, preço, promoções, banners, encarte
+     da REDE (loja principal)   catálogo e preço de tabela
      da UNIDADE (escolhida)     pedido, cupom, WhatsApp, endereço, horário,
-                                farmacêutico responsável, frete
+                                farmacêutico responsável, frete — e, desde
+                                29/12/2026, banners, encarte, promoções e
+                                o "Trabalhe conosco" (cada loja monta a
+                                própria vitrine no painel dela)
 
    A fronteira é essa porque o pedido TEM de cair no banco de quem vai
    separar e entregar — é o banco D1 próprio de cada filial, que já
