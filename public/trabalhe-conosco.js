@@ -12,6 +12,12 @@
 const WHATSAPP_VAGAS = "5511992801856"; // +55 11 99280-1856
 
 (function () {
+  /* Vagas da Rede Mais Barato. Outra farmácia da plataforma (rede
+     independente) não tem esta página: volta para a vitrine dela. */
+  if (typeof LojaAtual !== "undefined" && LojaAtual.daRedeMaisBarato && !LojaAtual.daRedeMaisBarato()) {
+    location.replace("/");
+    return;
+  }
   const form = document.getElementById("formVagas");
   if (!form) return;
   const erro = document.getElementById("vagasErro");
