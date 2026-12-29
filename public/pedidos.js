@@ -72,9 +72,13 @@
   }
 
   /* ---------- servidor ---------- */
+  /* O e-mail digitado vai só na primeira chamada (/sessao): ela devolve
+     o apelido da loja, que é o que vale dali em diante. */
+  var emailEntrada = "";
   function cabecalhos(extra) {
     var h = { "X-Painel-Key": senha };
     if (loja) h["X-Painel-Loja"] = loja;
+    else if (emailEntrada) h["X-Painel-Email"] = emailEntrada;
     for (var k in extra || {}) h[k] = extra[k];
     return h;
   }
@@ -379,7 +383,7 @@
     $("entrar").hidden = false;
     $("erroEntrar").textContent = msg || "";
     $("filial").value = loja || new URLSearchParams(location.search).get("filial") || "";
-    $("senha").focus();
+    ($("filial").value ? $("senha") : $("filial")).focus();
   }
   function abrirTela(nome) {
     $("entrar").hidden = true;
@@ -393,6 +397,8 @@
 
   function entrar(lembrar) {
     return api("/sessao").then(function (s) {
+      if (s && s.loja && s.loja.slug) loja = s.loja.slug;
+      emailEntrada = "";
       gravarEntrada(lembrar);
       abrirTela(s && s.loja && s.loja.nome);
     });
@@ -402,12 +408,14 @@
   $("formEntrar").addEventListener("submit", function (ev) {
     ev.preventDefault();
     senha = $("senha").value.trim();
-    loja = $("filial").value.trim().toLowerCase().replace(/[^a-z0-9-]/g, "");
+    var digitado = $("filial").value.trim().toLowerCase();
+    if (digitado.indexOf("@") >= 0) { emailEntrada = digitado; loja = ""; }
+    else { emailEntrada = ""; loja = digitado.replace(/[^a-z0-9-]/g, ""); }
     if (!senha) return;
     prepararSom(); // o clique em Entrar é o gesto que o navegador exige para liberar o som
     $("erroEntrar").textContent = "Entrando…";
     entrar($("lembrar").checked).catch(function (e) {
-      $("erroEntrar").textContent = e.senha ? "Senha ou filial não conferem." : "Não consegui falar com o servidor (" + e.message + ").";
+      $("erroEntrar").textContent = e.senha ? "E-mail ou senha não conferem." : "Não consegui falar com o servidor (" + e.message + ").";
     });
   });
 

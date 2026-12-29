@@ -734,9 +734,15 @@ manda no preço promocional enquanto a promoção estiver valendo. */
 async function aplicarPromocoesDoPainel() {
   if (!API_PEDIDOS_D1) return;
 
+  /* As promoções são da UNIDADE que atende (cada loja monta as suas no
+     painel). Quando o CEP troca a unidade, esta função roda de novo — e
+     antes de aplicar as da nova, desfaz as da anterior, senão o cliente
+     levaria a promoção de uma loja para o carrinho de outra. */
+  desfazerPromocoesDoPainel();
+
   let promocoes, ofertasDeQuantidade;
   try {
-    const resposta = await fetch(LojaAtual.apiRede(API_PEDIDOS_D1, "/promocoes"), { cache: "no-cache" });
+    const resposta = await fetch(LojaAtual.api(API_PEDIDOS_D1, "/promocoes"), { cache: "no-cache" });
     if (!resposta.ok) throw new Error("HTTP " + resposta.status);
     const corpo = await resposta.json();
     promocoes = corpo.promocoes || [];
@@ -762,7 +768,7 @@ async function aplicarPromocoesDoPainel() {
   if (ofertas.size) {
     produtos.forEach(p => {
       const oferta = ofertas.get(String(p.codigo));
-      if (oferta) p.ofertaQtd = oferta;
+      if (oferta) { p.ofertaQtd = oferta; p._ofertaDoPainel = true; }
     });
   }
 
@@ -781,6 +787,8 @@ async function aplicarPromocoesDoPainel() {
        de rever a promoção antiga. */
     if (promo >= p.precoOriginal) return;
 
+    p._semPainel = { preco: p.preco, emOferta: p.emOferta, desconto: p.desconto,
+                     descontoSuspeito: p.descontoSuspeito };
     p.preco = promo;
     p.emOferta = true;
     p.desconto = descontoPercent(p.precoOriginal, promo);
@@ -789,6 +797,19 @@ async function aplicarPromocoesDoPainel() {
        errado, o desconto sai errado aqui também. */
     p.descontoSuspeito = p.desconto >= DESCONTO_IMPLAUSIVEL;
     p.promocaoDoPainel = true;
+  });
+}
+
+/* Volta cada produto ao preço de antes das promoções do painel. */
+function desfazerPromocoesDoPainel() {
+  if (typeof produtos === "undefined") return;
+  produtos.forEach(p => {
+    if (p._ofertaDoPainel) { delete p.ofertaQtd; delete p._ofertaDoPainel; }
+    if (p._semPainel) {
+      Object.assign(p, p._semPainel);
+      delete p._semPainel;
+      delete p.promocaoDoPainel;
+    }
   });
 }
 
@@ -804,7 +825,8 @@ async function carregarChamadaDoEncarte() {
   if (!link || !API_PEDIDOS_D1) return;
 
   try {
-    const resposta = await fetch(LojaAtual.apiRede(API_PEDIDOS_D1, "/encarte"), { cache: "no-cache" });
+    link.hidden = true;
+    const resposta = await fetch(LojaAtual.api(API_PEDIDOS_D1, "/encarte"), { cache: "no-cache" });
     if (!resposta.ok) return;
 
     const { encarte } = await resposta.json();
@@ -878,7 +900,8 @@ function bannerHTML(b) {
 async function buscarBannersDoPainel() {
   if (!API_PEDIDOS_D1) return null;
 
-  const resposta = await fetch(LojaAtual.apiRede(API_PEDIDOS_D1, "/banners"), { cache: "no-cache" });
+  /* Os banners são da UNIDADE que atende: cada loja cadastra os seus. */
+  const resposta = await fetch(LojaAtual.api(API_PEDIDOS_D1, "/banners"), { cache: "no-cache" });
   if (!resposta.ok) throw new Error("HTTP " + resposta.status);
 
   const dados = await resposta.json();
@@ -1038,10 +1061,20 @@ function girarBanners(caixa) {
   const ligar = () => { if (!timer) timer = setInterval(avancar, BANNER_SEGUNDOS * 1000); };
   const desligar = () => { if (timer) { clearInterval(timer); timer = null; } };
 
-  document.addEventListener("visibilitychange", () =>
-    document.visibilityState === "hidden" ? desligar() : ligar());
+  const aoTrocarAba = () => document.visibilityState === "hidden" ? desligar() : ligar();
+  document.addEventListener("visibilitychange", aoTrocarAba);
 
   ligar();
+
+  /* Desmonta o giro: a troca de unidade redesenha a faixa com os
+     banners da outra loja. */
+  caixa._pararGiro = () => {
+    desligar();
+    document.removeEventListener("visibilitychange", aoTrocarAba);
+    pontos.remove();
+    moldura.replaceWith(caixa);
+    delete caixa._pararGiro;
+  };
 }
 
 function mostrarFaixaDoCabecalho(banner) {
@@ -1052,6 +1085,7 @@ function mostrarFaixaDoCabecalho(banner) {
   const faixa = document.createElement(clicavel ? "a" : "div");
   if (clicavel) faixa.href = banner.link;
   faixa.style.cssText = "display:block;background:#000;text-align:center";
+  faixa.id = "faixaDoCabecalho";
   const picture = document.createElement("picture");
   if (banner.faixa_mobile) {
     const mobile = document.createElement("source");
@@ -1072,6 +1106,12 @@ function mostrarFaixaDoCabecalho(banner) {
 async function carregarBanners() {
   const caixa = el("promos");
   if (!caixa) return;
+
+  /* Segunda vez (troca de unidade): tira a faixa da loja anterior. */
+  if (caixa._pararGiro) caixa._pararGiro();
+  caixa.hidden = true;
+  caixa.innerHTML = "";
+  document.getElementById("faixaDoCabecalho")?.remove();
 
   try {
     let validos = null;
@@ -1623,6 +1663,22 @@ function aplicarEstoqueDaUnidade(lista) {
     p.temEstoque = temEstoqueDe(daUnidade);
   }
 }
+
+/* O CEP trocou a unidade: a vitrine passa a ser a dela — banners,
+   encarte e promoções são de cada loja. */
+document.addEventListener("unidadeTrocada", async () => {
+  carregarBanners();
+  carregarChamadaDoEncarte();
+  if (typeof produtos === "undefined" || !produtos.length) return;
+  await aplicarPromocoesDoPainel();
+  reconciliarCarrinho({ silencioso: true });
+  maisVendidos = escolherDestaques();
+  renderCategoriasHome();
+  aplicarFiltro();
+  renderMaisVendidos();
+  renderCarrinho();
+  atualizarTotais();
+});
 
 /* O CEP trocou a unidade: o que ela tem é outro. Reaplica, tira do
    carrinho o que ela não tem e redesenha o que estiver na tela. */

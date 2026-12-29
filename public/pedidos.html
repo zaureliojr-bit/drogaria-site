@@ -170,10 +170,10 @@
   <h1>Pedidos da farmácia</h1>
   <p>A tela do balcão: os pedidos chegam aqui, com toque, e andam de etapa em etapa até a entrega.</p>
   <form id="formEntrar">
+    <label for="filial">E-mail da loja</label>
+    <input type="text" id="filial" autocomplete="username" autocapitalize="none" inputmode="email" spellcheck="false" placeholder="o e-mail cadastrado no perfil da loja">
     <label for="senha">Senha da farmácia</label>
     <input type="password" id="senha" autocomplete="current-password" required>
-    <label for="filial">Apelido da filial <small>(se tiver)</small></label>
-    <input type="text" id="filial" autocomplete="off" autocapitalize="none" placeholder="ex.: mb-prudente">
     <label class="lembrar"><input type="checkbox" id="lembrar" checked> Manter conectado neste aparelho</label>
     <button type="submit">Entrar</button>
     <div class="erro" id="erroEntrar" role="alert"></div>

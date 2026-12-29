@@ -165,10 +165,12 @@
 
     }
 
-    /* Conteúdo que é da REDE, e não da unidade: promoções, banners e
-       encarte. O preço é igual nas três unidades, então a oferta também
-       é — vem sempre da principal. Fora do site único, é o mesmo que
-       api(). */
+    /* Conteúdo que é da REDE, e não da unidade: sempre da principal.
+       Fora do site único, é o mesmo que api().
+
+       Até 29/12/2026 promoções, banners e encarte passavam por aqui.
+       Agora cada loja monta a própria vitrine e eles usam api(), com a
+       unidade que atende. Fica para o que voltar a ser da rede. */
     function apiRede(base, rota) {
         var rede = unidadesDaRede();
         if (!rede) return api(base, rota);

@@ -15,8 +15,8 @@
    NAVEGADOR
      5. sem CEP, atende a principal;
      6. o CEP escolhe a unidade mais próxima, e o WhatsApp vira o DELA;
-     7. promoções e banners continuam vindo da principal (preço da rede),
-        enquanto o cadastro vem da unidade — é a fronteira do pedido;
+     7. promoções e banners vêm da unidade que atende (cada loja monta a sua vitrine),
+        assim como o cadastro (WhatsApp, endereço, horário);
      8. ?unidade= e a troca na mão funcionam.
 
    Uso:
@@ -216,13 +216,13 @@ async function abrir(caminho) {
     conferir("cadastro pedido à unidade", pedidos.some((p) => p.startsWith("/loja?") && p.includes("loja=mb-jdsilvina")),
         pedidos.join(" "));
 
-    /* Recarregar: a unidade fica, e o conteúdo continua sendo da rede. */
+    /* Recarregar: a unidade fica, e a vitrine (banner, promoção) é a dela. */
     pedidos.length = 0;
     await pagina.reload({ waitUntil: "domcontentloaded" });
     await pagina.waitForTimeout(1500);
     conferir("unidade lembrada depois de recarregar", await pagina.evaluate(() => LojaAtual.slug()) === "mb-jdsilvina");
     const promo = pedidos.filter((p) => /^\/(promocoes|banners)/.test(p));
-    conferir("promoções e banners vêm da principal", promo.length > 0 && promo.every((p) => p.includes("loja=mais-barato")),
+    conferir("promoções e banners vêm da unidade que atende", promo.length > 0 && promo.every((p) => p.includes("loja=mb-jdsilvina")),
         promo.join(" "));
     conferir("endereço do cliente não some ao trocar de unidade",
         await pagina.evaluate(() => !!localStorage.getItem("entrega:rede")));
