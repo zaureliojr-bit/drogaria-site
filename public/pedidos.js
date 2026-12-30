@@ -166,6 +166,9 @@
     var selos = '<span class="selo ' + (entrega ? "entrega" : "retirada") + '">' + (entrega ? "Entrega" : "Retirada") + "</span>";
     if (p.tem_receita) selos += p.status === "receita-ok" || p.status === "pronto" || p.status === "saiu"
       ? '<span class="selo receita ok">Receita conferida</span>' : '<span class="selo receita">Receita pendente</span>';
+    var fora = foraDoHorario(p);
+    if (fora) selos += '<span class="selo agendado" title="Pedido feito com a loja fechada">Fora do horário · ' +
+      (entrega ? "entregar " : "retirada ") + "a partir de " + esc(fora.curto) + "</span>";
     if (p.pagamento) selos += '<span class="selo">' + esc(p.pagamento) + "</span>";
     if (p.cupom) selos += '<span class="selo">Cupom ' + esc(p.cupom) + "</span>";
 
@@ -241,6 +244,7 @@
       '<div class="f-bloco"><b>' + esc(p.cliente || "(sem nome)") + "</b>" +
         (entrega && p.endereco ? "<div>" + esc(p.endereco) + "</div>" : "") + "</div>" +
       (p.tem_receita ? '<div class="f-receita">COM RECEITA — conferir antes de liberar</div>' : "") +
+      (foraDoHorario(p) ? '<div class="f-receita">FORA DO HORÁRIO — ' + (entrega ? "entregar" : "retirada") + " a partir de " + esc(foraDoHorario(p).curto) + "</div>" : "") +
       '<table class="f-itens">' + linhas + "</table>" +
       '<div class="f-bloco f-linha"><span>' + (p.itens || []).length + " ite" + ((p.itens || []).length === 1 ? "m" : "ns") + " · " + unidades + " unidade" + (unidades === 1 ? "" : "s") + "</span>" +
         '<span class="f-total">' + dinheiro(p.total) + "</span></div>" +
@@ -385,10 +389,34 @@
     $("filial").value = loja || new URLSearchParams(location.search).get("filial") || "";
     ($("filial").value ? $("senha") : $("filial")).focus();
   }
+  /* ---------- fora do horário ----------
+     O site aceita pedido 24 horas. O pedido feito com a loja fechada
+     ganha um selo com QUANDO ele sai (o começo do próximo horário), para
+     a equipe da manhã não tratá-lo como atrasado nem como urgente. O
+     horário é o mesmo que o site mostra: GET /loja (público). */
+  var horarioLoja = null, fusoLoja = "America/Sao_Paulo";
+  function carregarHorario() {
+    if (!loja || typeof Horario === "undefined") return;
+    fetch(API + "/loja?loja=" + encodeURIComponent(loja), { cache: "no-cache" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !Array.isArray(d.horario) || !d.horario.length) return;
+        horarioLoja = d.horario;
+        if (d.loja && d.loja.fuso) fusoLoja = d.loja.fuso;
+        if (pedidos.length) desenhar();
+      })
+      .catch(function () {});
+  }
+  function foraDoHorario(p) {
+    if (!horarioLoja || typeof Horario === "undefined" || !p.criado_em) return null;
+    return Horario.proximaAbertura(horarioLoja, fusoLoja, new Date(Number(p.criado_em)));
+  }
+
   function abrirTela(nome) {
     $("entrar").hidden = true;
     $("tela").hidden = false;
     $("nomeLoja").textContent = nome || "";
+    carregarHorario();
     mostrarBotaoSom();
     mostrarBotaoImprimir();
     mostrarBotaoPapel();

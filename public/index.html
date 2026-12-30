@@ -300,7 +300,8 @@
       <span class="menu-icone-bola"><svg class="ic" width="22" height="22" aria-hidden="true"><use href="#ic-store"></use></svg></span>
       <span>Quem somos</span>
     </a>
-    <a class="menu-icone" href="/trabalhe-conosco">
+    <!-- Só da Rede Mais Barato: o lojaAtual.js mostra (data-so-rede). -->
+    <a class="menu-icone" href="/trabalhe-conosco" data-so-rede hidden>
       <span class="menu-icone-bola"><svg class="ic" width="22" height="22" aria-hidden="true"><use href="#ic-vagas"></use></svg></span>
       <span>Vagas</span>
     </a>
@@ -521,8 +522,8 @@
     <p class="rodape-politicas">
       <a href="/politicas#privacidade">Privacidade</a> ·
       <a href="/politicas#termos">Termos de uso</a> ·
-      <a href="/politicas#trocas">Trocas e devoluções</a> ·
-      <a href="/trabalhe-conosco">Trabalhe conosco</a>
+      <a href="/politicas#trocas">Trocas e devoluções</a><span data-so-rede hidden> ·
+      <a href="/trabalhe-conosco">Trabalhe conosco</a></span>
     </p>
   </div>
 </footer>
@@ -564,6 +565,7 @@
 <script src="/nomes.js" defer></script>
 <script src="/roteamento.js" defer></script>
 <script src="/script.js" defer></script>
+<script src="/horario.js" defer></script>
 <script src="/loja.js" defer></script>
 <!-- Site único da rede: qual unidade atende (só age quando o servidor marca a página como da rede). -->
 <script src="/rede.js" defer></script>

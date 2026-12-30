@@ -195,6 +195,35 @@
         return true;
     }
 
+    /* É da Rede de Drogarias Mais Barato? Este mesmo site serve as outras
+       farmácias da plataforma, que são redes independentes: o que é só
+       da Mais Barato (o "Trabalhe conosco", a saudação do banner) não
+       pode aparecer nelas. É da rede quem está no endereço da rede (meta
+       "rede") ou numa das unidades dela. */
+    function daRedeMaisBarato() {
+        if (unidadesDaRede()) return true;
+        var quem = "";
+        try { quem = slug() || ""; } catch (e) {}
+        if (!quem) quem = daPagina();
+        /* Sem farmácia nenhuma identificada o worker atende a principal
+           da plataforma, que é a Mais Barato: o link acompanha. */
+        if (!quem) return true;
+        return /^(mais-barato|mb-|prudente-01$)/.test(String(quem));
+    }
+
+    /* O que é só da rede vem escondido no HTML (data-so-rede hidden) e
+       aparece aqui. Escondido por padrão: se este arquivo falhar, a
+       outra farmácia não ganha o link da Mais Barato. */
+    function mostrarOQueEDaRede() {
+        if (!daRedeMaisBarato()) return;
+        var itens = document.querySelectorAll("[data-so-rede]");
+        for (var i = 0; i < itens.length; i++) itens[i].hidden = false;
+    }
+    if (typeof document !== "undefined") {
+        if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mostrarOQueEDaRede);
+        else mostrarOQueEDaRede();
+    }
+
     /* Onde guardar o que é do CLIENTE e não da loja (o endereço dele, as
        buscas recentes). No site único é um lugar só para a rede: trocar
        de unidade não pode apagar o CEP que acabou de escolher a unidade. */
@@ -204,7 +233,8 @@
 
     raiz.LojaAtual = {
         slug: slug, api: api, apiRede: apiRede, lembrar: lembrar, LEMBRADO: LEMBRADO,
-        rede: unidadesDaRede, trocarUnidade: trocarUnidade, escopo: escopo
+        rede: unidadesDaRede, trocarUnidade: trocarUnidade, escopo: escopo,
+        daRedeMaisBarato: daRedeMaisBarato
     };
 
 })(typeof globalThis !== "undefined" ? globalThis : window);

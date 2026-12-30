@@ -481,6 +481,9 @@ function atualizarStatusLoja() {
       })();
 
   statusEl.innerHTML = `<i class="status-dot" aria-hidden="true"></i>${aberto ? "Aberto" : "Fechado"}`;
+  /* Fechado não quer dizer "não compre": o site aceita pedido 24 h. */
+  const proxima = !aberto && typeof proximaAberturaDaLoja === "function" ? proximaAberturaDaLoja() : null;
+  statusEl.title = proxima ? `Aceitamos pedidos 24 horas. Abrimos ${proxima.texto}.` : "";
   statusEl.className = aberto ? "status-aberto" : "status-fechado";
 }
 
@@ -4799,6 +4802,8 @@ function finalizar() {
   linkAcompanhar.searchParams.set("c", codigoAcompanhar);
   if (LojaAtual.slug()) linkAcompanhar.searchParams.set("loja", LojaAtual.slug());
 
+  const foraDoExpediente = typeof proximaAberturaDaLoja === "function" ? proximaAberturaDaLoja() : null;
+
   const montarMensagem = (comCodigos) => {
 
     let m = `✅ NOVO PEDIDO — ${ref}\n\n`;
@@ -4866,6 +4871,12 @@ function finalizar() {
     m += `\n${tipoEntrega === "Entrega" ? "➡️ Entrega" : "✋ Retirada na loja"}`;
     if (enderecoTexto) m += `\n✉️ ${enderecoTexto}`;
     m += `\n☑️ ${pagamento}${trocoTexto}`;
+    /* Pedido feito com a loja fechada (o site fica no ar 24 h): a
+       equipe lê isto de manhã e precisa da data escrita, não de um
+       "amanhã" que já virou hoje. */
+    if (foraDoExpediente) {
+      m += `\n⏰ *Pedido feito fora do horario.* ${tipoEntrega === "Entrega" ? "Entregar" : "Retirada"} a partir de ${foraDoExpediente.completo}.`;
+    }
     if (pagamento === "Pix") m += "\nPagamento via Pix; comprovante a enviar nesta conversa."
 
     if (itensControleEspecial.length) {

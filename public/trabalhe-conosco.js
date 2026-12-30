@@ -18,6 +18,12 @@
    que já está no HTML. */
 
 (function () {
+  /* Vagas da Rede Mais Barato. Outra farmácia da plataforma (rede
+     independente) não tem esta página: volta para a vitrine dela. */
+  if (typeof LojaAtual !== "undefined" && LojaAtual.daRedeMaisBarato && !LojaAtual.daRedeMaisBarato()) {
+    location.replace("/");
+    return;
+  }
   const form = document.getElementById("formVagas");
   if (!form) return;
   const erro = document.getElementById("vagasErro");

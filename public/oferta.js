@@ -78,15 +78,13 @@
     /* "Abrimos às 7h" sai do horário cadastrado, e não de um texto
        fixo: a frase precisa mudar junto com a tabela, senão a loja
        muda de horário e o site segue prometendo o antigo. */
-    const abertura = typeof proximaAberturaDeHoje === "function"
-      ? proximaAberturaDeHoje()
-      : (domingo ? "8h" : "7h");
+    const proxima = typeof proximaAberturaDaLoja === "function" ? proximaAberturaDaLoja() : null;
 
     linha.textContent = aberto
       ? "Aberto agora. Pedidos feitos até as 20h saem no mesmo dia."
-      : abertura
-        ? `Fechado agora. Abrimos às ${abertura} — pode deixar o pedido pronto.`
-        : "Fechado agora — pode deixar o pedido pronto.";
+      : proxima
+        ? `Fechado agora. Pode fazer o pedido: ele sai ${proxima.texto}.`
+        : "Fechado agora — pode fazer o pedido, ele sai quando a loja abrir.";
   }
 
   /* ---------- ofertas reais ---------- */
