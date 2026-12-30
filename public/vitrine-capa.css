@@ -578,3 +578,9 @@
 
 /* "Quem conhece sabe!" no amarelo da marca. */
 .vitrine-subtitulo strong { color: var(--destaque); font-weight: 800; }
+
+/* Fora da Rede Mais Barato o item "Vagas" some: uma coluna a menos. */
+.menu-icones:has(> [data-so-rede][hidden]) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (max-width: 639px) {
+  .menu-icones:has(> [data-so-rede][hidden]) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}

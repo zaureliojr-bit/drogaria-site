@@ -4186,3 +4186,7 @@ body.com-folha .topo-flutuante { visibility: hidden; opacity: 0; }
   color: var(--tinta-suave, #667);
   line-height: 1.5;
 }
+
+/* Só da Rede Mais Barato (ver daRedeMaisBarato no lojaAtual.js). O
+   [hidden] sozinho perde para o display dos itens do menu. */
+[data-so-rede][hidden] { display: none !important; }

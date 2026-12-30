@@ -32,14 +32,12 @@
        neutra, sem o nome de outra loja. É da rede quem está no endereço
        da rede (meta "rede") ou numa das unidades dela. */
     function ehDaRede() {
+        try {
+            if (typeof LojaAtual !== "undefined" && LojaAtual.daRedeMaisBarato) return LojaAtual.daRedeMaisBarato();
+        } catch (e) {}
         if (document.querySelector('meta[name="rede"]')) return true;
-        var quem = "";
-        try { quem = (typeof LojaAtual !== "undefined" && LojaAtual.slug()) || ""; } catch (e) {}
-        if (!quem) {
-            var meta = document.querySelector('meta[name="loja"]');
-            quem = meta ? meta.content : "";
-        }
-        return /^(mais-barato|mb-|prudente-01$)/.test(String(quem));
+        var meta = document.querySelector('meta[name="loja"]');
+        return /^(mais-barato|mb-|prudente-01$)/.test(meta ? meta.content : "");
     }
 
     if (!ehDaRede()) {
