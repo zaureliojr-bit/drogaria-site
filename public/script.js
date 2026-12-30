@@ -3772,6 +3772,38 @@ function gerarNumeroDoPedido() {
   return String(sorteio).padStart(3, "0") + String(relogio).padStart(6, "0");
 }
 
+/* ---- o último pedido tentado, para não duplicar ----
+   Guardado no aparelho (localStorage) porque a pessoa pode fechar a aba
+   e voltar; 30 minutos depois, o mesmo carrinho já é outro pedido. */
+const CHAVE_ULTIMO_PEDIDO = "ultimoPedido";
+const REENVIO_MS = 30 * 60 * 1000;
+
+function assinaturaDoPedido({ telefone, tipoEntrega, enderecoTexto, totalGeral }) {
+  const itens = carrinho
+    .map((p) => `${p.codigo || p.ean || p.nome}x${p.qtd}`)
+    .sort()
+    .join(",");
+  return [LojaAtual.slug() || "", String(telefone || "").replace(/\D/g, ""), tipoEntrega,
+          enderecoTexto || "", Number(totalGeral || 0).toFixed(2), itens].join("|");
+}
+
+function pedidoRepetido(dados) {
+  try {
+    const salvo = JSON.parse(localStorage.getItem(CHAVE_ULTIMO_PEDIDO) || "null");
+    if (!salvo || !salvo.ref || !salvo.codigo) return null;
+    if (Date.now() - Number(salvo.quando) > REENVIO_MS) return null;
+    return salvo.assinatura === assinaturaDoPedido(dados) ? salvo : null;
+  } catch (e) { return null; }
+}
+
+function lembrarPedido(dados, ref, codigo) {
+  try {
+    localStorage.setItem(CHAVE_ULTIMO_PEDIDO, JSON.stringify({
+      assinatura: assinaturaDoPedido(dados), ref, codigo, quando: Date.now()
+    }));
+  } catch (e) { /* sem armazenamento: segue como antes */ }
+}
+
 function abrirWhatsApp(texto) {
   const url = linkWhatsApp(texto);
   const janela = window.open(url, "_blank");
@@ -4788,8 +4820,22 @@ function finalizar() {
   const desconto = Math.min(descontoAtual(), subtotal + frete);
   const totalGeral = Math.max(subtotal + frete - desconto, 0);
 
+  /* O MESMO pedido tocado de novo sai com o MESMO número.
+
+     Cada toque em "Finalizar" gerava um número novo, e o servidor só
+     reconhece repetição pelo número. Quando o WhatsApp não abre (o
+     navegador do Instagram ou do Facebook bloqueia a janela, a conexão
+     cai), o carrinho fica cheio e a pessoa toca de novo — e a loja
+     recebia o mesmo pedido cinco vezes, cada um com um número.
+
+     Agora, com o mesmo carrinho, telefone, entrega e total nos últimos
+     30 minutos, vale o número (e o link de acompanhar) da primeira
+     tentativa. O worker trata o número repetido do mesmo telefone como
+     reenvio e não grava de novo. */
+  const reenvio = pedidoRepetido({ telefone, tipoEntrega, enderecoTexto, totalGeral });
+
   // código curto para casar o WhatsApp com a linha da planilha
-  const ref = gerarNumeroDoPedido();
+  const ref = reenvio ? reenvio.ref : gerarNumeroDoPedido();
 
   /* O link "Acompanhe seu pedido". O código nasce aqui, e não no
      servidor, porque o link vai DENTRO da mensagem do WhatsApp — que
@@ -4797,7 +4843,8 @@ function finalizar() {
      o número do pedido não serve de chave, porque trocar um dígito dele
      abriria o pedido de outra pessoa. A equipe não precisa mais do link
      do painel aqui: os pedidos chegam na tela de balcão (/pedidos). */
-  const codigoAcompanhar = gerarCodigoAcompanhar();
+  const codigoAcompanhar = reenvio ? reenvio.codigo : gerarCodigoAcompanhar();
+  lembrarPedido({ telefone, tipoEntrega, enderecoTexto, totalGeral }, ref, codigoAcompanhar);
   const linkAcompanhar = new URL("/acompanhar", location.origin);
   linkAcompanhar.searchParams.set("c", codigoAcompanhar);
   if (LojaAtual.slug()) linkAcompanhar.searchParams.set("loja", LojaAtual.slug());
@@ -4960,7 +5007,10 @@ function finalizar() {
     if (pagamentoDeclarado) {
       msg += "\n\nCliente informa que realizou o Pix. Comprovante será anexado nesta conversa; aguardar conferência da loja.";
     }
-    fetch(API_PEDIDOS, { method: "POST", body: JSON.stringify(pedido) })
+    /* A planilha não sabe descartar repetição: no reenvio ela já tem a
+       linha. O D1, abaixo, recebe de novo — se a primeira gravação
+       falhou, é esta que vale; se não, o worker ignora. */
+    if (!reenvio) fetch(API_PEDIDOS, { method: "POST", body: JSON.stringify(pedido) })
       .catch(err => console.error("Erro ao salvar pedido:", err));
     let gravacaoD1 = Promise.resolve(null);
     if (API_PEDIDOS_D1) {
