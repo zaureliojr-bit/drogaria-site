@@ -195,6 +195,14 @@ function proximaAberturaDeHoje() {
     return faixa ? falarHora(faixa.abre) : "";
 }
 
+/* Quando a loja abre de novo — hoje, amanhã ou depois (ver horario.js).
+   null com a loja aberta. É o que diz ao cliente, fora do expediente,
+   quando o pedido dele sai: o site fica no ar 24 horas. */
+function proximaAberturaDaLoja(quando) {
+    if (typeof Horario === "undefined") return null;
+    return Horario.proximaAbertura(HORARIO_LOJA, LOJA.fuso, quando);
+}
+
 /* ---------------------------------------------------------------------
    APLICAR NA TELA
    ------------------------------------------------------------------ */

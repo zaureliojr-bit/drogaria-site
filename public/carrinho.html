@@ -130,8 +130,10 @@
           <option value="Entrega">Entrega em casa</option>
         </select>
 
+        <!-- O site aceita pedido 24 horas. Com a loja fechada, o carrinho.js
+             escreve aqui QUANDO o pedido sai (horario.js). -->
         <p id="avisoEntregaForaExpediente" class="aviso-encomenda" role="status" hidden>
-          <strong>Pedido fora do expediente.</strong> Sua entrega será feita nas primeiras horas do próximo período de atendimento da loja.
+          <strong>Loja fechada agora.</strong> <span data-fora-expediente>Pode fazer o pedido: ele fica registrado e sai no começo do próximo horário de atendimento.</span>
         </p>
 
         <input type="text" id="nome" placeholder="Seu nome *" autocomplete="name">
@@ -351,6 +353,7 @@
 <script src="/nomes.js" defer></script>
 <script src="/roteamento.js" defer></script>
 <script src="/script.js" defer></script>
+<script src="/horario.js" defer></script>
 <script src="/loja.js" defer></script>
 <!-- Site único da rede: qual unidade atende (só age quando o servidor marca a página como da rede). -->
 <script src="/rede.js" defer></script>

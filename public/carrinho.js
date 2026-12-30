@@ -77,8 +77,20 @@
   const tipoEntrega = document.getElementById("tipoEntrega");
   if (avisoEntrega && tipoEntrega) {
     let horarioCarregado = false;
+    /* O site fica no ar 24 horas. Fora do expediente o pedido é aceito
+       e sai no começo do próximo horário — e o cliente fica sabendo
+       QUANDO, antes de fechar, tanto na entrega quanto na retirada. */
     const atualizarAviso = () => {
-      avisoEntrega.hidden = !horarioCarregado || tipoEntrega.value !== "Entrega" || lojaAbertaAgora();
+      const proxima = horarioCarregado && typeof proximaAberturaDaLoja === "function"
+        ? proximaAberturaDaLoja() : null;
+      const fechada = horarioCarregado && (proxima || !lojaAbertaAgora());
+      avisoEntrega.hidden = !fechada;
+      if (!fechada) return;
+      const frase = avisoEntrega.querySelector("[data-fora-expediente]");
+      if (!frase || !proxima) return;
+      frase.textContent = tipoEntrega.value === "Entrega"
+        ? `Pode fazer o pedido: ele fica registrado e a entrega sai ${proxima.texto}, no começo do próximo horário de entregas.`
+        : `Pode fazer o pedido: ele fica registrado e pode ser retirado a partir de ${proxima.texto}.`;
     };
 
     document.addEventListener("lojaPronta", () => {
