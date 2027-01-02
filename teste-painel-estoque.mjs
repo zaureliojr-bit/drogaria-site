@@ -61,6 +61,9 @@ const navegador = await chromium.launch(
 async function abrirPainel({ analise }) {
     const contexto = await navegador.newContext();
     const pagina = await contexto.newPage();
+    /* O menu abre recolhido; aqui os grupos já começam abertos. */
+    await pagina.addInitScript(() => { try { localStorage.setItem("drogalinkMenuGrupos",
+        JSON.stringify(["admin", "comercial", "gestao", "marketing", "produtos"])); } catch { /* quadro isolado */ } });
     const chamadas = [];
 
     await pagina.route("**/farmatech-pedidos-proxy*/**", async (rota) => {

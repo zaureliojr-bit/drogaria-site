@@ -344,6 +344,8 @@ async function abrirPromocoes() {
             return responder({ sucesso: true, gravados: 1 });
         }
 
+        /* Como o worker: toda loja ligada diz onde está o catálogo dela. */
+        if (url.pathname === "/loja") return responder({ loja: {}, catalogo: "https://raw.githubusercontent.com/zaureliojr-bit/Produtos/refs/heads/main/produtos.json" });
         if (url.pathname === "/sessao") {
             return responder({ dono: false, loja: { slug: "mais-barato", nome: "Drogaria Mais Barato", temSenhaPropria: true } });
         }
