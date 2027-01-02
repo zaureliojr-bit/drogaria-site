@@ -69,7 +69,7 @@ const CASCA = [
    e a API continua exigindo a chave. Guardar a casca é o que permite
    instalar o painel como aplicativo no balcão — e é justamente no
    balcão que a conexão cai. */
-const NUNCA_GUARDAR = ["/tarjas.json", "/produtos.json"];
+const NUNCA_GUARDAR = ["/tarjas.json", "/produtos.json", "/api/"];
 
 self.addEventListener("install", (evento) => {
   evento.waitUntil((async () => {
