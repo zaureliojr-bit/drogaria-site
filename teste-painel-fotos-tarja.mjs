@@ -90,6 +90,9 @@ async function abrirPainel({ comBundle = true } = {}) {
 
     const contexto = await navegador.newContext();
     const pagina = await contexto.newPage();
+    /* O menu abre recolhido; aqui os grupos já começam abertos. */
+    await pagina.addInitScript(() => { try { localStorage.setItem("drogalinkMenuGrupos",
+        JSON.stringify(["admin", "comercial", "gestao", "marketing", "produtos"])); } catch { /* quadro isolado */ } });
     const buscados = [];
     const salvos = [];
 
@@ -175,6 +178,12 @@ async function abrirPainel({ comBundle = true } = {}) {
             `
         });
     });
+
+    /* A listagem já importada mora no servidor de imagens. */
+    await pagina.route("**/referencias/distribuidor", (rota) => rota.fulfill({
+        status: 200, contentType: "application/json",
+        headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify(DPC)
+    }));
 
     await pagina.goto(BASE + "/painel", { waitUntil: "domcontentloaded" });
     await pagina.fill("#senha", "senha-qualquer");

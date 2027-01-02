@@ -62,6 +62,9 @@ async function abrirSite(caminho) {
 
     const contexto = await navegador.newContext({ viewport: { width: 1280, height: 900 } });
     const pagina = await contexto.newPage();
+    /* O menu abre recolhido; aqui os grupos já começam abertos. */
+    await pagina.addInitScript(() => { try { localStorage.setItem("drogalinkMenuGrupos",
+        JSON.stringify(["admin", "comercial", "gestao", "marketing", "produtos"])); } catch { /* quadro isolado */ } });
 
     const visitas = [];
 
@@ -248,6 +251,9 @@ async function abrirMarketing() {
 
     const contexto = await navegador.newContext({ viewport: { width: 1280, height: 1000 } });
     const pagina = await contexto.newPage();
+    /* O menu abre recolhido; aqui os grupos já começam abertos. */
+    await pagina.addInitScript(() => { try { localStorage.setItem("drogalinkMenuGrupos",
+        JSON.stringify(["admin", "comercial", "gestao", "marketing", "produtos"])); } catch { /* quadro isolado */ } });
 
     await pagina.route(/raw\.githubusercontent/, (r) => r.fulfill({
         status: 200, contentType: "application/json",
@@ -263,6 +269,8 @@ async function abrirMarketing() {
             body: JSON.stringify(dados)
         });
 
+        /* Como o worker: toda loja ligada diz onde está o catálogo dela. */
+        if (url.pathname === "/loja") return responder({ loja: {}, catalogo: "https://raw.githubusercontent.com/zaureliojr-bit/Produtos/refs/heads/main/produtos.json" });
         if (url.pathname === "/sessao") {
             /* dono: true — Cupons, Banners, Encarte e Marketing são
                telas de quem administra a plataforma, e entrando

@@ -65,6 +65,9 @@ const navegador = await chromium.launch(
 async function abrirPainel({ dono, subdominiosNoAr = [] }) {
     const contexto = await navegador.newContext();
     const pagina = await contexto.newPage();
+    /* O menu abre recolhido; aqui os grupos já começam abertos. */
+    await pagina.addInitScript(() => { try { localStorage.setItem("drogalinkMenuGrupos",
+        JSON.stringify(["admin", "comercial", "gestao", "marketing", "produtos"])); } catch { /* quadro isolado */ } });
 
     /* Os domínios das farmácias. `subdominiosNoAr` é a lista das que já
        foram adicionadas em Custom Domains na Cloudflare; as outras não
@@ -117,6 +120,8 @@ async function abrirPainel({ dono, subdominiosNoAr = [] }) {
 
         const slug = pedido.headers()["x-painel-loja"] || "mais-barato";
 
+        /* Como o worker: toda loja ligada diz onde está o catálogo dela. */
+        if (url.pathname === "/loja") return responder({ loja: {}, catalogo: "https://raw.githubusercontent.com/zaureliojr-bit/Produtos/refs/heads/main/produtos.json" });
         if (url.pathname === "/sessao") {
             const loja = LOJAS.find((l) => l.slug === slug) || LOJAS[0];
             return responder({ dono, loja: { slug: loja.slug, nome: loja.nome, temSenhaPropria: !!loja.tem_senha } });
@@ -565,6 +570,9 @@ console.log("\n4. quem digita o apelido errado não fica preso");
 {
     const contexto = await navegador.newContext();
     const pagina = await contexto.newPage();
+    /* O menu abre recolhido; aqui os grupos já começam abertos. */
+    await pagina.addInitScript(() => { try { localStorage.setItem("drogalinkMenuGrupos",
+        JSON.stringify(["admin", "comercial", "gestao", "marketing", "produtos"])); } catch { /* quadro isolado */ } });
 
     /* O worker responde 401 igual para "senha errada" e para "essa
        farmácia não existe" — de propósito, para não contar a quem tenta

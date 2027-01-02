@@ -72,6 +72,9 @@ async function abrirRelatorios(resumo) {
 
     const contexto = await navegador.newContext({ viewport: { width: 1280, height: 900 } });
     const pagina = await contexto.newPage();
+    /* O menu abre recolhido; aqui os grupos já começam abertos. */
+    await pagina.addInitScript(() => { try { localStorage.setItem("drogalinkMenuGrupos",
+        JSON.stringify(["admin", "comercial", "gestao", "marketing", "produtos"])); } catch { /* quadro isolado */ } });
 
     await pagina.route("**/farmatech-pedidos-proxy*/**", async (rota) => {
         const url = new URL(rota.request().url());

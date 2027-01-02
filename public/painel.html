@@ -536,6 +536,11 @@
     font-size: 12.5px; line-height: 1.55;
   }
 
+  .sem-conexao {
+    background: #FDE8E8; color: #9B1C1C; border-color: #F3B4B4;
+    margin: 0 0 14px; font-size: 14px; font-weight: 700;
+  }
+
   .fila-som {
     display: inline-flex; align-items: center; gap: 7px;
     font-size: 12.5px; color: var(--tinta-suave); cursor: pointer;
@@ -663,6 +668,8 @@
   /* Dia fechado fica visivelmente apagado: "08:00 às 00:00" num campo
      vazio lê-se como horário, e não como ausência dele. */
   .horario-linha.fechado { opacity: .55; }
+  .horario-linha.fechado [data-mais-faixa] { display: none; }
+  .horario-faixa { display: inline-flex; align-items: center; gap: 6px; }
   .horario-linha label { display: flex; align-items: center; gap: 5px; font-size: 12px; }
 
   /* A oferta de quantidade ganha linha própria, separada por um traço.
@@ -1254,6 +1261,8 @@
         <span>DrogaLink / Painel</span>
         <h2 id="painelSecaoTitulo" tabindex="-1">Pedidos</h2>
       </div>
+
+    <div id="semConexao" class="som-bloqueado sem-conexao" role="alert" hidden></div>
 
     <section id="abaCompras" hidden>
       <style>
@@ -2265,6 +2274,8 @@
       <button data-dias="90">90 dias</button>
     </div>
 
+    <div id="avisoRelatorios" role="status"></div>
+
     <div class="numeros" id="numeros"></div>
 
     <div class="bloco">
@@ -2437,6 +2448,7 @@
 
       <div class="bloco">
         <h2>Campanhas <small>gastei quanto, vendi quanto · <span id="campanhaPeriodo"></span></small></h2>
+        <p class="lojas-explica" id="avisoCampanha" role="status"></p>
         <div class="tabela-wrap" id="listaCampanhas"></div>
       </div>
 
@@ -2964,17 +2976,19 @@ async function publicarLote(botao, publicar, avisar, avisoInicial = "") {
     if (!selecionadas.length) return;
 
     const resultados = [];
+    let falhou = false;
     for (const loja of ativas.filter(l => selecionadas.includes(l.slug))) {
       try {
         const dados = await publicar(loja.slug);
         resultados.push(loja.nome + " — publicado" + (dados.aviso ? " (" + dados.aviso + ")" : ""));
       } catch (erro) {
+        falhou = true;
         resultados.push(loja.nome + " — falhou: " + erro.message);
       }
     }
-    avisar(resultados.join(" | "));
+    avisar(resultados.join(" | "), falhou);
   } catch (erro) {
-    avisar(erro.message);
+    avisar(erro.message, true);
   } finally {
     controles.forEach(c => { c.disabled = false; });
   }
@@ -3595,8 +3609,13 @@ async function carregarEstoque() {
    reimportar a planilha traria a pessoa de volta — e aí não seria
    descuido, seria insistir depois de um não. */
 
-const REA_GUARDADO = "painelReativacao";
-const REA_NAO_PERTURBE = "painelNaoPerturbe";
+/* Uma lista por loja: quem administra a rede opera várias no mesmo
+   navegador, e a lista de clientes de uma não pode ir para a fila de
+   envio da outra. */
+const REA_GUARDADO_ANTIGO = "painelReativacao";
+const REA_NAO_PERTURBE_ANTIGO = "painelNaoPerturbe";
+const reaChaveLista = () => REA_GUARDADO_ANTIGO + ":" + lojaAtual;
+const reaChaveNaoPerturbe = () => REA_NAO_PERTURBE_ANTIGO + ":" + lojaAtual;
 
 const REA_MODELO_PADRAO_ANTIGO =
   "Oi {primeiro}! Aqui é da sua farmácia. Vi que faz {dias} dias desde a " +
@@ -3606,7 +3625,14 @@ const REA_MODELO_PADRAO_ANTIGO =
    WhatsApp do computador chegavam como "�". Quem ainda o tem guardado
    recebe o novo, igual mas com símbolos que chegam inteiros. */
 const REA_MODELO_PADRAO_EMOJI = "Oi, {primeiro}! 😊 Aqui é da *Drogaria Mais Barato !*\n\nPercebemos que já faz {dias} dias desde sua última compra e sentimos sua falta! 💙\n\nPassando para saber se está tudo bem e lembrar que estamos à disposição para cuidar de você e da sua família.\n\nSe precisar de medicamentos, produtos de higiene ou qualquer outro item, é só chamar. Conte com a gente! 💊\n\n🛒 Confira nosso catálogo online: https://mais-barato.drogalink.com.br/";
-const REA_MODELO_PADRAO = "Oi, {primeiro}! ☺️ Aqui é da *Drogaria Mais Barato !*\n\nPercebemos que já faz {dias} dias desde sua última compra e sentimos sua falta! ♥️\n\nPassando para saber se está tudo bem e lembrar que estamos à disposição para cuidar de você e da sua família.\n\nSe precisar de medicamentos, produtos de higiene ou qualquer outro item, é só chamar. Conte com a gente! ⚕️\n\n✅ Confira nosso catálogo online: https://mais-barato.drogalink.com.br/";
+const REA_MODELO_PADRAO_REDE = "Oi, {primeiro}! ☺️ Aqui é da *Drogaria Mais Barato !*\n\nPercebemos que já faz {dias} dias desde sua última compra e sentimos sua falta! ♥️\n\nPassando para saber se está tudo bem e lembrar que estamos à disposição para cuidar de você e da sua família.\n\nSe precisar de medicamentos, produtos de higiene ou qualquer outro item, é só chamar. Conte com a gente! ⚕️\n\n✅ Confira nosso catálogo online: https://mais-barato.drogalink.com.br/";
+
+/* A mensagem leva o nome e o endereço DESTA farmácia. */
+function reaModeloPadrao() {
+  return REA_MODELO_PADRAO_REDE
+    .replace("Drogaria Mais Barato !", () => lojaNome || "sua farmácia")
+    .replace("https://mais-barato.drogalink.com.br/", () => baseDoSite() + "/");
+}
 
 const REA_CONTATOS = ["Não enviado", "Enviado", "Respondeu", "Voltou a comprar", "Não respondeu"];
 
@@ -3647,7 +3673,7 @@ function reaCarregar(linhas, origem) {
   }
 
   reaRegistros = registros;
-  reaGravar(REA_GUARDADO, { registros: reaRegistros, modelo: el("reaModelo").value });
+  reaGuardarLista();
 
   reaAviso(
     `${registros.length} cliente(s) de ${origem}.`
@@ -3732,16 +3758,44 @@ function reaDesenhar(pagina = _tabelas.get("reaLista")?.pagina ?? 0) {
 }
 
 function reaGuardarLista() {
-  reaGravar(REA_GUARDADO, { registros: reaRegistros, modelo: el("reaModelo").value });
+  /* O texto padrão não é guardado: ele leva o endereço do site, que
+     muda quando a farmácia ganha o domínio dela. */
+  const modelo = el("reaModelo").value;
+  reaGravar(reaChaveLista(), { registros: reaRegistros, modelo: modelo === reaPadraoNaTela ? "" : modelo });
+}
+
+let reaPadraoNaTela = "";
+
+/* As listas de antes não dizem de que loja são. Só quem está na frente
+   da tela sabe, então a pessoa responde; o "não" deixa a lista guardada
+   para quando abrir a loja certa. */
+function reaAdotarListaAntiga() {
+  const antiga = reaLerGuardado(REA_GUARDADO_ANTIGO, null);
+  if (!antiga?.registros?.length) return null;
+  const nomes = antiga.registros.slice(0, 3).map(r => r.nome).filter(Boolean).join(", ");
+  if (!confirm(`Há uma lista de reativação com ${antiga.registros.length} cliente(s) guardada neste navegador, `
+    + `de antes de as listas serem separadas por loja.\n\nComeça por: ${nomes}\n\n`
+    + `Esses clientes são de ${lojaNome || "esta loja"}?`)) return null;
+  reaGravar(reaChaveLista(), antiga);
+  if (reaLerGuardado(reaChaveLista(), null)) {
+    try { localStorage.removeItem(REA_GUARDADO_ANTIGO); } catch { /* fica onde está */ }
+  }
+  return antiga;
 }
 
 function reaIniciar() {
 
-  const guardado = reaLerGuardado(REA_GUARDADO, {});
-  reaNaoPerturbe = reaLerGuardado(REA_NAO_PERTURBE, []);
+  const guardado = reaLerGuardado(reaChaveLista(), null) || reaAdotarListaAntiga() || {};
+  /* O "não perturbe" de antes continua valendo em todas: na dúvida de
+     qual loja era, não mandar é o lado certo de errar. */
+  reaNaoPerturbe = [...new Set([
+    ...reaLerGuardado(reaChaveNaoPerturbe(), []), ...reaLerGuardado(REA_NAO_PERTURBE_ANTIGO, [])
+  ])];
+  reaPadraoNaTela = reaModeloPadrao();
   reaRegistros = guardado.registros || [];
-  el("reaModelo").value = guardado.modelo && guardado.modelo !== REA_MODELO_PADRAO_ANTIGO
-    && guardado.modelo !== REA_MODELO_PADRAO_EMOJI ? guardado.modelo : REA_MODELO_PADRAO;
+  el("reaModelo").value = guardado.modelo
+    && ![REA_MODELO_PADRAO_ANTIGO, REA_MODELO_PADRAO_EMOJI, REA_MODELO_PADRAO_REDE].includes(guardado.modelo)
+    ? guardado.modelo : reaPadraoNaTela;
 
   el("reaProcessar").addEventListener("click", () => {
     const texto = el("reaColado").value;
@@ -3838,7 +3892,7 @@ function reaIniciar() {
       const r = reaRegistros.find(x => x.id === parar.dataset.reaParar);
       if (r.telefone.e164 && !reaNaoPerturbe.includes(r.telefone.e164)) {
         reaNaoPerturbe.push(r.telefone.e164);
-        reaGravar(REA_NAO_PERTURBE, reaNaoPerturbe);
+        reaGravar(reaChaveNaoPerturbe(), reaNaoPerturbe);
 
         /* Também no servidor, porque o agente de envio não enxerga o
            localStorage deste navegador. Guardar só aqui faria o
@@ -4471,7 +4525,7 @@ el("formCupom")?.addEventListener("submit", async (ev) => {
 
   if (ev.submitter === el("publicarLoteCupom")) {
     await publicarLote(ev.submitter, slug => enviarPublicacao("/cupons", corpo, slug),
-      msg => avisoCupom(msg, false), "Se o código já existir em uma loja selecionada, seus dados serão atualizados.");
+      (msg, falhou) => avisoCupom(msg, falhou), "Se o código já existir em uma loja selecionada, seus dados serão atualizados.");
     await carregarCupons();
     return;
   }
@@ -4592,7 +4646,33 @@ function baseDoSite() {
 }
 
 function chaveSelecaoDaCampanha(id) {
-  return "marketing-ofertas:" + JSON.stringify([baseDoSite(), lojaAtual, id]);
+  return "marketing-ofertas:" + JSON.stringify([lojaAtual, id]);
+}
+
+/* A chave já levou também o endereço do site, que muda quando o domínio
+   próprio responde ou não — e aí a seleção "sumia". As guardadas assim
+   ainda valem. */
+function chavesAntigasDaCampanha(id) {
+  try {
+    return Object.keys(localStorage).filter(chave => {
+      if (!chave.startsWith("marketing-ofertas:")) return false;
+      const partes = JSON.parse(chave.slice("marketing-ofertas:".length));
+      return partes.length === 3 && partes[1] === lojaAtual && partes[2] === id;
+    });
+  } catch { return []; }
+}
+
+/* null = este navegador não sabe se a campanha tem produtos escolhidos. */
+function selecaoDaCampanha(id) {
+  const chave = chaveSelecaoDaCampanha(id);
+  if (selecoesDasCampanhas.has(chave)) return selecoesDasCampanhas.get(chave);
+  for (const k of [chave, ...chavesAntigasDaCampanha(id)]) {
+    try {
+      const lida = JSON.parse(localStorage.getItem(k));
+      if (Array.isArray(lida)) return lida;
+    } catch { /* Armazenamento indisponível. */ }
+  }
+  return null;
 }
 
 const selecoesDasCampanhas = new Map();
@@ -4608,13 +4688,7 @@ function guardarSelecaoDaCampanha(id, codigos) {
 function linkDaCampanha(id, codigos) {
   const url = new URL(baseDoSite() + "/", location.origin);
   url.searchParams.set("c", id);
-  const chave = chaveSelecaoDaCampanha(id);
-  let selecao = codigos ?? selecoesDasCampanhas.get(chave);
-  if (!selecao) {
-    try {
-      selecao = JSON.parse(localStorage.getItem(chave));
-    } catch { /* Campanha sem seleção salva neste navegador. */ }
-  }
+  const selecao = codigos ?? selecaoDaCampanha(id);
   if (Array.isArray(selecao)) {
     for (const codigo of selecao) url.searchParams.append("oferta", codigo);
   }
@@ -4856,7 +4930,9 @@ async function carregarSugestoes() {
       produtos,
       maisProcurados: resumo.maisProcurados || [],
       naoEncontrados: resumo.naoEncontrados || [],
-      parado: (estoque && estoque.parado) || [],
+      parado: ((estoque && estoque.parados) || []).map(p => ({
+        ...p, dinheiro: p.dinheiro_parado, dias: "mais de " + estoque.periodo?.parado
+      })),
       rompidos: (estoque && estoque.rompidos) || [],
       vaoRomper: (estoque && estoque.vaoRomper) || [],
       loja: { nome: lojaNome, entrega: prazoDeEntrega(), site: baseDoSite() },
@@ -5027,6 +5103,9 @@ el("listaCampanhas")?.addEventListener("click", async (ev) => {
   if (copiar) {
     const id = copiar.dataset.copiarCampanha;
     copiarTexto(linkDaCampanha(id), copiar);
+    el("avisoCampanha").textContent = selecaoDaCampanha(id) ? ""
+      : "Este link abre a vitrine inteira. Se esta campanha foi criada com produtos escolhidos, "
+        + "copie o link no computador em que ela foi criada: a escolha fica guardada lá.";
     return;
   }
 
@@ -5058,7 +5137,9 @@ el("listaCampanhas")?.addEventListener("click", async (ev) => {
     if (apagar) {
       const chave = chaveSelecaoDaCampanha(id);
       selecoesDasCampanhas.delete(chave);
-      try { localStorage.removeItem(chave); } catch { /* Armazenamento indisponível. */ }
+      try {
+        for (const k of [chave, ...chavesAntigasDaCampanha(id)]) localStorage.removeItem(k);
+      } catch { /* Armazenamento indisponível. */ }
       if (campanhaDosProdutos === id) campanhaDosProdutos = "";
     }
     await carregarMarketing();
@@ -5119,14 +5200,33 @@ el("formCampanha")?.addEventListener("submit", async (ev) => {
 function pillStatus(p) {
   if (p.status === "entregue") return `<span class="pill pill-entregue">entregue</span>`;
   if (p.tem_receita && p.status === "novo") return `<span class="pill pill-receita">aguarda receita</span>`;
-  return `<span class="pill pill-novo">${esc(p.status)}</span>`;
+  return `<span class="pill pill-novo">${esc(ROTULO_STATUS[p.status] || p.status)}</span>`;
+}
+
+/* Quem clica em "7 dias" e logo em "90 dias" faz duas consultas, e a
+   primeira pode responder por último. Só a mais nova desenha. */
+let relatorioExec = 0;
+
+function relatorioFalhou(erro) {
+  if (erro.message === "SENHA") { sessaoRecusada(); return; }
+  el("avisoRelatorios").innerHTML = `<div class="erro">Não consegui carregar os relatórios: ${esc(erro.message)}.
+    Se houver números abaixo, são da última consulta que deu certo.</div>`;
 }
 
 async function carregar() {
-  const [resumo, clientes] = await Promise.all([
-    api(`/resumo?dias=${dias}`),
-    api(`/clientes?limite=20`)
-  ]);
+  const exec = ++relatorioExec;
+  let resumo, clientes;
+  try {
+    [resumo, clientes] = await Promise.all([
+      api(`/resumo?dias=${dias}`),
+      api(`/clientes?limite=20`)
+    ]);
+  } catch (erro) {
+    if (exec !== relatorioExec) return;
+    throw erro;
+  }
+  if (exec !== relatorioExec) return;
+  el("avisoRelatorios").innerHTML = "";
 
   el("numeros").innerHTML = numerosHTML(resumo);
 
@@ -5278,19 +5378,21 @@ async function abrirPainel() {
   el("btnMenuPainel").hidden = false;
   await carregarSessao();
   if (souDono && !new URLSearchParams(location.search).has("filial")) document.querySelector('#abas [data-aba="rede"]')?.click();
+  jaEntrou = true;
   ligarPolling();
   carregarCatalogo().then(() => {
     if (fila.length) pintarFila();
-    renderizarSemImagem();
+    renderizarSemImagem().catch(() => {});
     montarRotulos().catch(() => {});
-  });
+  }).catch(() => { /* a fila segue sem as fotos; cada aba avisa ao abrir */ });
 
   // Verifica e publica sozinho ao abrir o painel, e depois a cada 10
   // minutos enquanto a aba ficar aberta - assim uma extração que chega
   // enquanto o painel já está aberto não espera a próxima vez que
   // alguém recarregar a página.
   verificarEPublicarCatalogo();
-  setInterval(verificarEPublicarCatalogo, 10 * 60 * 1000);
+  clearInterval(timerCatalogo);
+  timerCatalogo = setInterval(verificarEPublicarCatalogo, 10 * 60 * 1000);
 }
 
 async function tentar() {
@@ -5304,10 +5406,12 @@ async function tentar() {
   try {
     await abrirPainel();
   } catch (erro) {
-    /* No bloqueio a senha não chega a ser conferida, então não dá para
-       dizer que estava errada — e apagar a guardada só obrigaria a
-       digitar de novo depois da espera. */
-    if (!erro.espera) {
+    const quem = lojaAtual || emailLogin;
+    pararRelogios();
+    /* Só a senha RECUSADA sai da memória. No bloqueio ela não chega a
+       ser conferida, e internet fora não diz nada sobre ela — apagar só
+       obrigaria a digitar tudo de novo. */
+    if (erro.message === "SENHA") {
       sessionStorage.removeItem("painelKey");
       senha = "";
       /* Também solta a filial: o 401 pode ser "essa farmácia não existe"
@@ -5328,9 +5432,11 @@ async function tentar() {
       recado = `O worker de pedidos ainda não tem a rota ${erro.message.slice(5)}. ` +
                "Publique a versão nova do worker no Cloudflare e recarregue esta página.";
     } else {
-      recado = `Não consegui falar com o servidor (${erro.message}).`;
+      recado = `Não consegui falar com o servidor (${erro.message}). Confira a internet e entre de novo.`;
     }
     mostrarLogin(recado);
+    el("lojaLogin").value = quem;
+    if (senha) el("senha").value = senha;
   }
 }
 
@@ -5376,6 +5482,16 @@ el("btnEntrar").addEventListener("click", () => {
     Notification.requestPermission().catch(() => {});
   }
 
+  /* A página já mostrou uma loja e a senha caiu: recarrega, para nada
+     da loja de antes (catálogo, listas) sobrar na de agora. */
+  if (jaEntrou) {
+    const destino = new URL(location.href);
+    destino.searchParams.delete("filial");
+    if (destino.href === location.href) location.reload();
+    else location.assign(destino.href);
+    return;
+  }
+
   tentar();
 });
 
@@ -5393,7 +5509,7 @@ el("periodo").addEventListener("click", e => {
   if (!btn) return;
   dias = Number(btn.dataset.dias);
   document.querySelectorAll("#periodo button").forEach(b => b.classList.toggle("ativo", b === btn));
-  carregar().catch(() => tentar());
+  carregar().catch(relatorioFalhou);
 });
 
 /* =====================================================
@@ -5414,7 +5530,11 @@ const ROTULO_STATUS = { novo: "novo", separando: "separando", "receita-ok": "rec
 let fila = [];
 let refsConhecidas = null;       // null = ainda não carregou; evita apitar tudo na primeira vez
 let timerFila = null;
+let timerCatalogo = null;
+let jaEntrou = false;            // esta página já abriu o painel de alguma loja
 let catalogo = null;             // codigo -> { imagem, nome }
+let catalogoVelho = false;
+let catalogoPedido = null;       // o download em andamento
 let audio = null;
 
 /* ---------- som ----------
@@ -5577,35 +5697,63 @@ async function urlDoCatalogo() {
 
   if (!lojaAtual) return CATALOGO_PADRAO;
 
-  try {
+  /* Pelo api(), e não por um fetch solto: é ele que carimba a filial
+     em que o painel está operando. Toda chamada daqui leva esse
+     cabeçalho, e é justamente o que impede uma tela de responder pela
+     loja errada.
 
-    /* Pelo api(), e não por um fetch solto: é ele que carimba a filial
-       em que o painel está operando. Toda chamada daqui leva esse
-       cabeçalho, e é justamente o que impede uma tela de responder pela
-       loja errada. */
-    const d = await api(`/loja?slug=${encodeURIComponent(lojaAtual)}`);
+     Sem o endereço DESTA loja, é erro, e nunca o catálogo da primeira:
+     a aba Promoções calcula o desconto em cima do preço que vier daqui,
+     e com o catálogo de outra farmácia gravaria o preço dela nesta. */
+  const d = await api(`/loja?slug=${encodeURIComponent(lojaAtual)}`).catch((erro) => {
+    /* O worker só responde o cadastro público de loja ligada. */
+    if (erro.message.startsWith("ROTA:")) throw new Error("esta loja ainda está desligada; ligue-a na aba Filiais");
+    throw erro;
+  });
 
-    return /^https:\/\/raw\.githubusercontent\.com\//.test(d.catalogo || "")
-      ? d.catalogo
-      : CATALOGO_PADRAO;
-
-  } catch (e) {
-
-    /* Sem cadastro no ar, o catálogo da primeira loja é melhor que
-       nenhum: a fila de separação ainda mostra as fotos. */
-    console.warn("Não consegui descobrir o catálogo desta loja.", e);
-
-    return CATALOGO_PADRAO;
-
+  if (!/^https:\/\/raw\.githubusercontent\.com\//.test(d.catalogo || "")) {
+    throw new Error("o cadastro desta loja não diz onde está o catálogo");
   }
+
+  return d.catalogo;
 
 }
 
 async function carregarCatalogo() {
-  if (catalogo) return catalogo;
-  catalogo = new Map();
+  if (catalogo && !catalogoVelho) return catalogo;
+
+  /* Um download por vez, e quem pedir no meio espera o mesmo. Antes a
+     lista vazia ia para a variável ANTES do download, e a aba aberta
+     nesses segundos dizia "nenhum produto". */
+  if (!catalogoPedido) {
+    const pedido = baixarCatalogo().then(novo => {
+      if (catalogoPedido === pedido) { catalogo = novo; catalogoVelho = false; }
+      return novo;
+    }).finally(() => { if (catalogoPedido === pedido) catalogoPedido = null; });
+    catalogoPedido = pedido;
+  }
+
   try {
+    return await catalogoPedido;
+  } catch (erro) {
+    /* O de antes é desta mesma loja: melhor ele que nada. */
+    console.warn("Catálogo indisponível.", erro);
+    if (catalogo) return catalogo;
+    throw new Error("o catálogo desta loja não carregou (" + erro.message + ")");
+  }
+}
+
+/* Acabou de publicar: o que está na memória é o de antes. Ele continua
+   valendo até o novo chegar, para nenhuma tela ficar sem catálogo. */
+function catalogoMudou() {
+  catalogoVelho = true;
+  catalogoPedido = null;
+}
+
+async function baixarCatalogo() {
+    const novo = new Map();
     const r = await fetch(await urlDoCatalogo());
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const dados = await r.json();
     for (const p of (dados.produtos || [])) {
       if (!p || !p.codigo) continue;
@@ -5613,7 +5761,7 @@ async function carregarCatalogo() {
          preço, grupo e marca para filtrar e para calcular o desconto.
          Uma passada só, guardando o que as duas usam — o catálogo tem
          seis mil linhas e não vale baixar duas vezes. */
-      catalogo.set(String(p.codigo), {
+      novo.set(String(p.codigo), {
         codigo: String(p.codigo),
         ean: p.ean || "",
         imagem: p.imagem || "",
@@ -5642,12 +5790,7 @@ async function carregarCatalogo() {
         descricao: p.descricao || ""
       });
     }
-  } catch (e) {
-    // sem catálogo a fila continua: some a foto, fica o nome e a quantidade,
-    // que é o que a separação realmente precisa
-    console.warn("Catálogo indisponível; a fila segue sem as fotos.", e);
-  }
-  return catalogo;
+    return novo;
 }
 
 function fotoDoItem(item) {
@@ -5913,6 +6056,10 @@ async function carregarFila() {
     refsConhecidas = agora;
   }
 
+  falhasDaFila = recusasDaFila = 0;
+  ultimaFilaOk = Date.now();
+  el("semConexao").hidden = true;
+
   pintarFila();
 }
 
@@ -5921,8 +6068,58 @@ function ligarPolling() {
   timerFila = setInterval(() => {
     // aba escondida não precisa consultar tão rápido, mas precisa
     // consultar: é justamente quando o apito importa
-    carregarFila().catch(() => { /* rede oscila; a próxima volta pega */ });
+    carregarFila().catch(filaFalhou);
   }, INTERVALO_FILA);
+}
+
+/* A rede oscila, e uma falha só não é notícia: a próxima volta pega.
+   Duas seguidas (um minuto) são. Sem este aviso a tela seguia dizendo
+   "nenhum pedido em aberto" com a internet caída, e o silêncio do
+   alarme, que tem de significar "não há nada", era mentira. */
+let falhasDaFila = 0, recusasDaFila = 0, ultimaFilaOk = 0;
+
+function filaFalhou(erro) {
+  falhasDaFila++;
+  recusasDaFila = erro.message === "SENHA" ? recusasDaFila + 1 : 0;
+
+  /* Senha que não vale mais não se repete: o worker bloqueia o IP
+     depois de cinco erros, e aí nem a senha nova entra. */
+  if (recusasDaFila >= 2) {
+    sessaoRecusada();
+    return;
+  }
+
+  if (falhasDaFila < 2) return;
+
+  const desde = ultimaFilaOk
+    ? " desde as " + new Date(ultimaFilaOk).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
+  el("semConexao").textContent =
+    `Sem contato com o servidor${desde}. Pedidos novos NÃO estão aparecendo aqui. `
+    + (erro.espera ? erro.message : "Confira a internet; o painel volta sozinho quando ela voltar.");
+  el("semConexao").hidden = false;
+  if (falhasDaFila === 2) apitar();
+}
+
+/* Para tudo o que consulta ou toca sozinho. Na tela de login nada pode
+   continuar batendo no servidor. */
+function pararRelogios() {
+  clearInterval(timerFila); timerFila = null;
+  clearInterval(timerCatalogo); timerCatalogo = null;
+  clearInterval(timerAlarme); timerAlarme = null;
+  falhasDaFila = recusasDaFila = 0;
+  relatorioExec++;
+  el("semConexao").hidden = true;
+}
+
+function sessaoRecusada() {
+  const quem = lojaAtual || emailLogin;
+  apitar();
+  pararRelogios();
+  sessionStorage.removeItem("painelKey");
+  senha = "";
+  mostrarLogin("A senha deste painel não vale mais. Entre de novo para voltar a receber os pedidos.");
+  el("senha").value = "";
+  el("lojaLogin").value = quem;
 }
 
 async function mudarStatus(ref, status) {
@@ -6100,6 +6297,7 @@ function montarFiltrosDePromocao() {
 const semAcento = t => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 function filtrarPromocoes() {
+  if (!catalogo) return;
   const termo = semAcento(el("promoBusca").value.trim());
   const grupo = el("promoGrupo").value;
   const classe = el("promoClasse").value;
@@ -6124,9 +6322,17 @@ function filtrarPromocoes() {
   pintarPromocoes();
 }
 
+/* "" quando vale hoje; senão, por que não vale. Mesma regra do worker. */
+function foraDoPrazo(x) {
+  const hoje = hojeEmSP();
+  if (x.fim && hoje > x.fim) return "venceu em " + fmtData(x.fim);
+  if (x.inicio && hoje < x.inicio) return "começa em " + fmtData(x.inicio);
+  return "";
+}
+
 function precoValendo(p) {
   const promo = promocoes.get(p.codigo);
-  if (promo && promo.ativo) return promo.preco;
+  if (promo && promo.ativo && !foraDoPrazo(promo)) return promo.preco;
   return p.promoPlanilha > 0 && p.promoPlanilha < p.preco ? p.promoPlanilha : null;
 }
 
@@ -6153,7 +6359,8 @@ function pintarPromocoes() {
         : `<span class="promo-preco-novo">−${pct}%</span>`;
     }
 
-    const prazo = promo && (promo.inicio || promo.fim)
+    const prazo = promo && foraDoPrazo(promo) ? foraDoPrazo(promo)
+      : promo && (promo.inicio || promo.fim)
       ? `${promo.inicio ? promo.inicio.split("-").reverse().join("/") : "já"} → ${promo.fim ? promo.fim.split("-").reverse().join("/") : "sem fim"}`
       : promo ? "sem prazo" : (valendo != null ? "da planilha" : "—");
 
@@ -6169,7 +6376,10 @@ function pintarPromocoes() {
 
     if (oferta && oferta.ativo) {
       const rotulo = PromoQtd.rotulo(oferta, precoDeHoje);
-      celulaOferta = rotulo
+      const fora = foraDoPrazo(oferta);
+      celulaOferta = fora
+        ? `<span class="promo-sem">${esc(fora)}</span>`
+        : rotulo
         ? `<span class="promo-preco-novo">${esc(rotulo)}</span>`
         : `<span class="promo-inutil" title="Sai mais cara que o preço normal, então o site ignora">ignorada</span>`;
     }
@@ -6488,6 +6698,10 @@ el("promoLotes").addEventListener("click", async (ev) => {
 let bannersDaLoja = [];
 let podeEnviarArquivo = false;
 
+/* O dia em São Paulo, que é o que o worker usa. Em UTC, depois das 21h a
+   tela já estava no dia seguinte e desmentia o site. */
+const hojeEmSP = () => new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
+
 const fmtData = d => d ? d.split("-").reverse().join("/") : "";
 
 /* Em que pé está o banner HOJE. É o que a loja quer saber olhando a
@@ -6496,7 +6710,7 @@ const fmtData = d => d ? d.split("-").reverse().join("/") : "";
    mentir para quem confia na tela. */
 function estadoDoBanner(b) {
   if (!b.ativo) return { chave: "fora", rotulo: "desligado" };
-  const hoje = new Date().toISOString().slice(0, 10);
+  const hoje = hojeEmSP();
   if (b.inicio && hoje < b.inicio) return { chave: "agendado", rotulo: "começa em " + fmtData(b.inicio) };
   if (b.fim && hoje > b.fim) return { chave: "fora", rotulo: "terminou em " + fmtData(b.fim) };
   return { chave: "no-ar", rotulo: "no ar" };
@@ -6708,7 +6922,7 @@ el("formBanner").addEventListener("submit", async (ev) => {
       }
       alvo.faixaMobile = faixa ? alvo.entradaImagem : null;
       return enviarPublicacao("/banners", alvo, slug);
-    }, msg => avisoBanner(msg, "ok"), republicando ? "O banner correspondente será atualizado nas lojas selecionadas. Onde ele ainda não existe, será criado." : "");
+    }, (msg, falhou) => avisoBanner(msg, falhou ? "erro" : "ok"), republicando ? "O banner correspondente será atualizado nas lojas selecionadas. Onde ele ainda não existe, será criado." : "");
     await carregarBanners();
     return;
   }
@@ -6832,6 +7046,10 @@ el("listaBanners").addEventListener("click", async (ev) => {
 let encartes = [];
 let paginasDoEncarte = [];   // [{ imagem, r2Chave, enviando }]
 
+/* Muda a cada formulário aberto. Arquivo que termina de subir depois de
+   a pessoa abrir OUTRO encarte não pode cair nele. */
+let encarteAberto = 0;
+
 function avisoEncarte(msg, tipo = "erro") {
   el("avisoEncarte").innerHTML = msg
     ? `<div class="${tipo === "ok" ? "aviso-ok" : "erro"}">${esc(msg)}</div>`
@@ -6840,7 +7058,7 @@ function avisoEncarte(msg, tipo = "erro") {
 
 function estadoDoEncarte(e) {
   if (!e.ativo) return { chave: "fora", rotulo: "não publicado" };
-  const hoje = new Date().toISOString().slice(0, 10);
+  const hoje = hojeEmSP();
   if (e.inicio && hoje < e.inicio) return { chave: "agendado", rotulo: "começa em " + fmtData(e.inicio) };
   if (e.fim && hoje > e.fim) return { chave: "fora", rotulo: "terminou em " + fmtData(e.fim) };
   return { chave: "no-ar", rotulo: "no ar" };
@@ -6929,8 +7147,10 @@ el("encarteArquivos").addEventListener("change", async (ev) => {
   if (!arquivos.length) return;
 
   avisoEncarte("");
+  const aberto = encarteAberto;
 
   for (const arquivo of arquivos) {
+    if (aberto !== encarteAberto) return;
     if (arquivo.size > 3 * 1024 * 1024) {
       avisoEncarte(`"${arquivo.name}" tem mais de 3 MB. Reduza e tente de novo.`);
       continue;
@@ -6946,6 +7166,7 @@ el("encarteArquivos").addEventListener("change", async (ev) => {
       espaco.r2Chave = enviado.chave;
       espaco.enviando = false;
     } catch (e) {
+      if (aberto !== encarteAberto) return;
       paginasDoEncarte = paginasDoEncarte.filter(p => p !== espaco);
       avisoEncarte(`Não consegui enviar "${arquivo.name}": ${e.message}`);
     }
@@ -6956,14 +7177,17 @@ el("encarteArquivos").addEventListener("change", async (ev) => {
 el("encarteArquivoPdf").addEventListener("change", async (ev) => {
   const arquivo = ev.target.files?.[0];
   if (!arquivo) return;
+  const aberto = encarteAberto;
   try {
     avisoEncarte("");
     el("encartePdfNome").textContent = "Enviando o PDF…";
     const enviado = await enviarArquivo(arquivo, "encarte");
+    if (aberto !== encarteAberto) return;
     el("encartePdfUrl").value = enviado.url;
     el("encartePdfChave").value = enviado.chave;
     el("encartePdfNome").textContent = `PDF enviado: ${arquivo.name}`;
   } catch (e) {
+    if (aberto !== encarteAberto) return;
     el("encartePdfNome").textContent = "Serve para o cliente imprimir.";
     avisoEncarte("Não consegui enviar o PDF: " + e.message);
   }
@@ -6984,6 +7208,8 @@ el("encarteFila").addEventListener("click", (ev) => {
 
 /* ---------- formulário ---------- */
 function abrirFormularioEncarte(e) {
+  encarteAberto++;
+  el("encarteArquivoPdf").value = "";
   el("formEncarte").hidden = false;
   el("encarteId").value = e?.id || "";
   el("publicarLoteEncarte").hidden = !souDono;
@@ -7040,7 +7266,7 @@ el("formEncarte").addEventListener("submit", async (ev) => {
         alvo.pdf = pdfSalvo;
       }
       return enviarPublicacao("/encartes", alvo, slug);
-    }, msg => avisoEncarte(msg, "ok"), republicando ? "Uma nova cópia será criada em cada loja selecionada." : "");
+    }, (msg, falhou) => avisoEncarte(msg, falhou ? "erro" : "ok"), republicando ? "Uma nova cópia será criada em cada loja selecionada." : "");
     await carregarEncartes();
     return;
   }
@@ -7310,7 +7536,7 @@ async function verificarEPublicarCatalogo() {
     // Acabou de publicar - o catálogo em cache (carregarCatalogo) ainda
     // é o de antes da publicação. Força buscar de novo pra lista de
     // "sem imagem" não ficar mostrando dado velho.
-    catalogo = null;
+    catalogoMudou();
     await renderizarSemImagem();
 
   } catch (erro) {
@@ -9200,11 +9426,13 @@ function editandoFilial() {
 
 function montarLinhasDeHorario(horario) {
 
-  const porDia = new Map((horario || []).map(h => [Number(h.dia), h]));
-
   el("linhasHorario").innerHTML = DIAS_DA_SEMANA.map((nome, dia) => {
-    const h = porDia.get(dia);
-    const aberto = !!(h && h.abre && h.fecha);
+    /* Todas as faixas do dia: a loja que fecha para o almoço tem duas,
+       e guardar uma só apagava a outra ao salvar. */
+    const faixas = (horario || [])
+      .filter(h => Number(h.dia) === dia && h.abre && h.fecha)
+      .sort((a, b) => a.abre.localeCompare(b.abre));
+    const aberto = faixas.length > 0;
     return `
       <div class="horario-linha${aberto ? "" : " fechado"}" data-dia="${dia}">
         <span>${nome}</span>
@@ -9212,13 +9440,31 @@ function montarLinhasDeHorario(horario) {
           <input type="checkbox" data-abre-fecha ${aberto ? "checked" : ""}>
           abre
         </label>
-        <input type="time" data-hora="abre"  value="${aberto ? esc(h.abre) : ""}">
-        <span>às</span>
-        <input type="time" data-hora="fecha" value="${aberto ? esc(h.fecha) : ""}">
+        ${(aberto ? faixas : [null]).map((f, i) => faixaDeHorario(f, i)).join("")}
+        <button type="button" class="btn-link" data-mais-faixa>+ outro horário</button>
       </div>`;
   }).join("");
 
 }
+
+function faixaDeHorario(faixa, i) {
+  return `<span class="horario-faixa">${i ? "e das " : ""}
+      <input type="time" data-hora="abre" aria-label="Abre" value="${faixa ? esc(faixa.abre) : ""}">
+      às
+      <input type="time" data-hora="fecha" aria-label="Fecha" value="${faixa ? esc(faixa.fecha) : ""}">
+      ${i ? '<button type="button" class="btn-link" data-tirar-faixa aria-label="Tirar este horário">×</button>' : ""}
+    </span>`;
+}
+
+el("linhasHorario").addEventListener("click", (ev) => {
+  const mais = ev.target.closest("[data-mais-faixa]");
+  if (mais) {
+    mais.insertAdjacentHTML("beforebegin", faixaDeHorario(null, 1));
+    mais.previousElementSibling.querySelector("input").focus();
+    return;
+  }
+  ev.target.closest("[data-tirar-faixa]")?.closest(".horario-faixa").remove();
+});
 
 /* Desmarcar "abre" limpa os relógios, e marcar devolve um horário
    plausível: um dia marcado como aberto com os campos vazios viraria
@@ -9234,18 +9480,26 @@ el("linhasHorario").addEventListener("change", (ev) => {
     if (!abre.value) abre.value = "08:00";
     if (!fecha.value) fecha.value = "20:00";
   } else {
+    [...linha.querySelectorAll(".horario-faixa")].slice(1).forEach(f => f.remove());
     abre.value = ""; fecha.value = "";
   }
 });
 
 function horarioDoFormulario() {
-  return [...el("linhasHorario").querySelectorAll(".horario-linha")]
-    .map((linha) => ({
-      dia: Number(linha.dataset.dia),
-      abre: linha.querySelector('[data-hora="abre"]').value,
-      fecha: linha.querySelector('[data-hora="fecha"]').value
-    }))
-    .filter((h) => h.abre && h.fecha);
+  const faixas = [];
+  for (const faixa of el("linhasHorario").querySelectorAll(".horario-faixa")) {
+    const dia = Number(faixa.closest(".horario-linha").dataset.dia);
+    const abre = faixa.querySelector('[data-hora="abre"]').value;
+    const fecha = faixa.querySelector('[data-hora="fecha"]').value;
+    if (!abre && !fecha) continue;
+    /* Metade preenchida sumia calada, e o dia virava "fechado". */
+    if (!abre || !fecha) throw new Error(`complete o horário de ${DIAS_DA_SEMANA[dia]}.`);
+    if (faixas.some(f => f.dia === dia && f.abre === abre)) {
+      throw new Error(`${DIAS_DA_SEMANA[dia]} tem dois horários começando às ${abre}.`);
+    }
+    faixas.push({ dia, abre, fecha });
+  }
+  return faixas;
 }
 
 /* ---------------------------------------------------------------
@@ -9380,11 +9634,21 @@ function limparFormularioDeFilial() {
   el("novaCor").dataset.escolhida = "";
 }
 
+/* Cor e logotipo são da filial que estava aberta. Ficando no formulário,
+   salvar a próxima mandava a marca de uma para a outra. */
+function limparMarcaDoFormulario() {
+  el("novaCor").value = el("novaCor").defaultValue;
+  el("novaCorTexto").value = "";
+  el("novaCor").dataset.escolhida = "";
+  el("novaLogo").value = "";
+}
+
 async function trocarModoDaFilial() {
 
   const slug = editandoFilial();
   const botaoSalvar = el("btnCriarFilial");
   botaoSalvar.disabled = !!slug;
+  limparMarcaDoFormulario();
   el("novaPix").value = "";
 
   el("tituloFormFilial").textContent = slug
@@ -9949,7 +10213,7 @@ el("listaLojas").addEventListener("click", async (ev) => {
     avisoLojas(
       `${dados.nome || slug} apagada. Na Cloudflare ainda ficaram `
       + [sobrou.bancoD1, sobrou.arquivos].filter(Boolean).join(" e ")
-      + " — apague por lá se não for reaproveitar.", "ok");
+      + " — apague por lá se não for reaproveitar.", false);
 
   } catch (erro) {
     botao.disabled = false;
@@ -10097,7 +10361,7 @@ async function dupAplicarGrupo(id) {
     if (!resultado.ok || resultado.modo!=="duplicidades") throw Error("Atualize os Workers de publicação e pedidos.");
     if (loja!==lojaAtual) return;
     for(const p of g.itens) dupSalvarRevisao(dupChave(p),"");
-    catalogo=null;
+    catalogoMudou();
     await dupCarregar();
     el("dupStatus").textContent=resultado.jaAplicado ? "Estas decisões já estavam aplicadas no catálogo." : "Decisões aplicadas. "+decisoes.length+" cadastro(s) retirado(s) desta filial.";
   } catch(e) { el("dupStatus").textContent="Não foi possível aplicar: "+e.message; }
@@ -10187,7 +10451,7 @@ document.addEventListener("keydown", e => {
 window.matchMedia("(max-width:800px)").addEventListener?.("change", () => fecharMenuLateral(false));
 
 let redePedidosExec = 0, redePedidosCursores = [null], redePedidosProximo = null;
-const redeRotulosStatus = {novo:"Novo",separando:"Separando","receita-ok":"Receita conferida",entregue:"Concluído",cancelado:"Cancelado"};
+const redeRotulosStatus = {novo:"Novo",separando:"Separando","receita-ok":"Receita conferida",pronto:"Pronto",saiu:"Saiu para entrega",entregue:"Concluído",cancelado:"Cancelado"};
 async function carregarRedePedidos(reiniciar = false) {
   if (!souDono) return;
   if (reiniciar) redePedidosCursores=[null];
@@ -10889,7 +11153,7 @@ el("abas").addEventListener("click", (ev) => {
   // relatório porque são consultas pesadas; os banners porque a fila
   // fica aberta o dia inteiro e não precisa recarregá-los a cada
   // atualização dela.
-  if (aba === "relatorios") carregar().catch(() => tentar());
+  if (aba === "relatorios") carregar().catch(relatorioFalhou);
 
   if (aba === "cupons") carregarCupons();
 
@@ -10918,7 +11182,9 @@ el("abas").addEventListener("click", (ev) => {
   if (aba === "encarte") carregarEncartes().catch(e => avisoEncarte("Não consegui carregar os encartes: " + e.message));
   if (aba === "duplicidades") dupCarregar();
   if (aba === "catalogo") {
-    renderizarSemImagem().catch(() => {});
+    renderizarSemImagem().catch((e) => {
+      el("semImagem").innerHTML = `<div class="erro">Não consegui listar: ${esc(e.message)}.</div>`;
+    });
     filtrarBuscaImagem().catch(() => {});
   }
   if (aba === "lojas") carregarLojas().catch(e => avisoLojas("Não consegui carregar as filiais: " + e.message));
