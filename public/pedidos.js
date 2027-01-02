@@ -166,6 +166,15 @@
     var selos = '<span class="selo ' + (entrega ? "entrega" : "retirada") + '">' + (entrega ? "Entrega" : "Retirada") + "</span>";
     if (p.tem_receita) selos += p.status === "receita-ok" || p.status === "pronto" || p.status === "saiu"
       ? '<span class="selo receita ok">Receita conferida</span>' : '<span class="selo receita">Receita pendente</span>';
+    /* O servidor compara cada item com o preço do sistema da farmácia
+       (ver precosParaConferir no worker). Preço abaixo da metade, sem
+       promoção que explique: a atendente confere antes de cobrar. */
+    var conferir = p.conferir_preco || [];
+    if (conferir.length) selos += '<span class="selo receita" title="' + esc(conferir.map(function (c) {
+      return c.descricao + ": site " + dinheiro(c.preco) + " · sistema " + dinheiro(c.sistema);
+    }).join(" | ")) + '">Conferir preço · ' + esc(conferir.map(function (c) {
+      return c.descricao + " " + dinheiro(c.preco) + " (sistema " + dinheiro(c.sistema) + ")";
+    }).join(", ")) + "</span>";
     var fora = foraDoHorario(p);
     if (fora) selos += '<span class="selo agendado" title="Pedido feito com a loja fechada">Fora do horário · ' +
       (entrega ? "entregar " : "retirada ") + "a partir de " + esc(fora.curto) + "</span>";
@@ -244,6 +253,9 @@
       '<div class="f-bloco"><b>' + esc(p.cliente || "(sem nome)") + "</b>" +
         (entrega && p.endereco ? "<div>" + esc(p.endereco) + "</div>" : "") + "</div>" +
       (p.tem_receita ? '<div class="f-receita">COM RECEITA — conferir antes de liberar</div>' : "") +
+      ((p.conferir_preco || []).length ? '<div class="f-receita">CONFERIR PREÇO — ' + esc(p.conferir_preco.map(function (c) {
+        return c.descricao + ": site " + dinheiro(c.preco) + ", sistema " + dinheiro(c.sistema);
+      }).join("; ")) + "</div>" : "") +
       (foraDoHorario(p) ? '<div class="f-receita">FORA DO HORÁRIO — ' + (entrega ? "entregar" : "retirada") + " a partir de " + esc(foraDoHorario(p).curto) + "</div>" : "") +
       '<table class="f-itens">' + linhas + "</table>" +
       '<div class="f-bloco f-linha"><span>' + (p.itens || []).length + " ite" + ((p.itens || []).length === 1 ? "m" : "ns") + " · " + unidades + " unidade" + (unidades === 1 ? "" : "s") + "</span>" +

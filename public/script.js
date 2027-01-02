@@ -380,6 +380,10 @@ function calcularValorFrete(dist) {
 let produtos = [];
 let produtosFiltrados = [];
 let maisVendidos = [];
+/* Antes do carregarCarrinho(), que a usa já na carga: const declarada
+   depois daria erro de inicialização, engolido pelo try — e o carrinho
+   ficaria sem dono, calado. */
+const CHAVE_DONO_CARRINHO = "carrinhoLoja";
 let carrinho = carregarCarrinho();
 let categoriaAtual = "todas";
 let subcategoriaAtual = "todas";
@@ -397,7 +401,40 @@ let toastTimer;
 
 /* localStorage inválido não pode derrubar o site inteiro: antes, um
    JSON.parse solto aqui em cima impedia TODO o resto de rodar. */
+/* De quem é o carrinho guardado no aparelho.
+
+   A chave "carrinho" é uma só por endereço, e no endereço da plataforma
+   (/loja/<slug>) as farmácias dividem o mesmo endereço. Sem dono, o
+   carrinho montado numa farmácia aparecia na outra — e, como cada uma
+   tem os códigos do próprio sistema, a Fralda de R$ 68,99 de uma virava
+   o Shampoo de R$ 9,90 da outra, com o aviso "1 preço atualizado".
+
+   O dono é o escopo da loja: "rede" no site único (as unidades dividem
+   o carrinho de propósito; a troca de unidade confere o estoque) e o
+   slug nas outras. Ao entrar noutra farmácia, o carrinho da anterior
+   fica guardado com o nome dela e volta quando o cliente voltar.
+   Carrinho antigo, sem dono, é adotado por quem o abrir primeiro: é o
+   que acontecia antes, e na farmácia de domínio próprio é o certo. */
+function donoDoCarrinho() {
+  try { return (typeof LojaAtual !== "undefined" && LojaAtual.escopo()) || ""; }
+  catch (e) { return ""; }
+}
+
+function carrinhoDaLojaCerta() {
+  const dono = donoDoCarrinho();
+  try {
+    const anterior = localStorage.getItem(CHAVE_DONO_CARRINHO);
+    if (anterior !== null && anterior !== dono) {
+      localStorage.setItem("carrinho:" + anterior, localStorage.getItem("carrinho") || "[]");
+      localStorage.setItem("carrinho", localStorage.getItem("carrinho:" + dono) || "[]");
+      localStorage.removeItem("carrinho:" + dono);
+    }
+    localStorage.setItem(CHAVE_DONO_CARRINHO, dono);
+  } catch (e) { /* sem armazenamento: segue como antes */ }
+}
+
 function carregarCarrinho() {
+  carrinhoDaLojaCerta();
   try {
     const bruto = localStorage.getItem("carrinho");
     const lista = bruto ? JSON.parse(bruto) : [];
@@ -2199,6 +2236,9 @@ function reconciliarCarrinho({ silencioso = false } = {}) {
   carrinho = carrinho.reduce((acc, item) => {
     const p = produtos.find(x => String(x.codigo) === String(item.codigo));
     if (!p) return acc;                                     // saiu do catálogo
+    /* Mesmo código e outro código de barras é outro produto: o código é
+       de cada sistema. Sem isto, o item trocaria de produto calado. */
+    if (item.ean && p.ean && String(item.ean) !== String(p.ean)) return acc;
     if (BLOQUEAR_CONTROLADOS && p.exigeReceita) return acc;  // passou a exigir receita
     // Sem esta linha a correção seria só de fachada: o card pararia de
     // oferecer o produto, mas quem já tinha ele no carrinho de ontem
@@ -3813,6 +3853,7 @@ function abrirWhatsApp(texto) {
 function salvar() {
   try {
     localStorage.setItem("carrinho", JSON.stringify(carrinho));
+    localStorage.setItem(CHAVE_DONO_CARRINHO, donoDoCarrinho());
   } catch (e) {
     console.warn("Não foi possível salvar o carrinho.", e);
   }
@@ -5022,6 +5063,17 @@ function finalizar() {
         if (!resposta.ok) throw new Error("HTTP " + resposta.status);
         return resposta.json();
       }).catch(err => { console.error("Erro ao gravar no histórico:", err); return null; });
+
+      /* O cupom é conferido de novo no servidor, na hora de gravar: pode
+         ter vencido ou esgotado depois de entrar no carrinho. Aí o
+         pedido entra sem o desconto — e a cliente, que viu o total com
+         desconto na mensagem, precisa saber antes de a loja cobrar. */
+      const cupomEnviado = cupomAplicado ? cupomAplicado.codigo : "";
+      gravacaoD1.then(resposta => {
+        if (cupomEnviado && resposta && resposta.cupom_recusado) {
+          avisarCupomRecusado(cupomEnviado, resposta.cupom_recusado, resposta.total);
+        }
+      });
     }
     window.registrarEventoGA4?.("pedido_whatsapp");
     const { url, abriu } = abrirWhatsApp(msg);
@@ -5126,6 +5178,19 @@ function gerarCodigoAcompanhar() {
   const bytes = new Uint8Array(18);
   crypto.getRandomValues(bytes);
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function avisarCupomRecusado(codigo, motivo, total) {
+  const texto = `O cupom ${codigo} não foi aplicado: ${motivo}` +
+    (Number(total) > 0 ? ` O total do pedido fica ${fmt(Number(total))}.` : "") +
+    " Se tiver dúvida, fale com a loja na conversa do WhatsApp.";
+  const aviso = document.createElement("p");
+  aviso.className = "pedido-enviado-receita";
+  aviso.setAttribute("role", "alert");
+  aviso.textContent = texto;
+  const onde = document.querySelector(".pedido-enviado") || el("linkPedido");
+  if (onde) onde.append(aviso);
+  toast(`Cupom ${codigo} não aplicado`);
 }
 
 function mostrarPedidoEnviado(ref, temReceita, linkAcompanhar) {
